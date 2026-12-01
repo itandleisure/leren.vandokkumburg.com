@@ -95,48 +95,116 @@ function schermAanpassen() {
   };
 }
 
-// ---------- scherm: menu per kind ----------
+// ---------- vakken en spellen ----------
+// Elk vak is een blokje met spellen. Een nieuw vak of spel toevoegen = hier
+// een regel bijzetten en een functie schrijven die het spel start.
+// `sub` mag een functie zijn die de voortgang krijgt; `jongEerst` zet een spel
+// bovenaan bij kinderen onder de 6.
+const VAKKEN = [
+  {
+    id: "nl",
+    titel: "Nederlands",
+    icoon: "🇳🇱",
+    spellen: [
+      {
+        id: "lees",
+        titel: "Lees het woord",
+        icoon: "📖",
+        sub: (v) => (v.niveau ? `Niveau ${v.niveau}: ${niveau(v.niveau).naam}` : "Begin met een korte test"),
+        start: (kindId) => (opslag.voortgang(kindId).niveau ? speelLezen(kindId) : startToets(kindId)),
+      },
+      {
+        id: "klank",
+        titel: "Klankenspel",
+        icoon: "🔤",
+        sub: () => "Met welke letter begint het?",
+        jongEerst: true,
+        start: (kindId) => speelKlanken(kindId),
+      },
+    ],
+  },
+  {
+    id: "es",
+    titel: "Spaans",
+    icoon: "🇪🇸",
+    spellen: [
+      {
+        id: "es-woordjes",
+        titel: "Woordjes",
+        icoon: "🗣️",
+        sub: () => "Hoor het Spaanse woord en kies het plaatje",
+        start: (kindId) => speelSpaans(kindId),
+      },
+    ],
+  },
+  { id: "reken", titel: "Rekenen", icoon: "🔢", binnenkort: true, spellen: [] },
+];
+
+let huidigVak = null;
+const terugNaarVak = (kindId) => (huidigVak ? schermVak(kindId, huidigVak) : schermMenu(kindId));
+
+// ---------- scherm: vak kiezen ----------
 function schermMenu(kindId) {
+  huidigVak = null;
   const k = opslag.kind(kindId);
   const v = opslag.voortgang(kindId);
-  const niv = v.niveau ? niveau(v.niveau) : null;
-  const kaartLees = `
-      <button class="spelkaart" id="lees">
-        <span class="icoon">📖</span>
-        <span class="titel">Lees het woord</span>
-        <span class="sub">${niv ? `Niveau ${niv.nr}: ${niv.naam}` : "Begin met een korte test"}</span>
-      </button>`;
-  const kaartKlank = `
-      <button class="spelkaart" id="klank">
-        <span class="icoon">🔤</span>
-        <span class="titel">Klankenspel</span>
-        <span class="sub">Met welke letter begint het?</span>
-      </button>`;
+  const kaarten = VAKKEN.map(
+    (vak) => `
+      <button class="spelkaart vakkaart" data-vak="${vak.id}" ${vak.binnenkort ? "disabled" : ""}>
+        <span class="icoon">${vak.icoon}</span>
+        <span class="titel">${vak.titel}</span>
+        <span class="sub">${vak.binnenkort ? "Komt binnenkort" : `${vak.spellen.length} ${vak.spellen.length === 1 ? "spel" : "spellen"}`}</span>
+      </button>`
+  ).join("");
   toon(`
     <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
     ${ingelogd?.rol === "kind" ? "" : '<button class="terug" id="terug">← Wie speelt er?</button>'}
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
     <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
+    <p class="opdracht">Wat wil je leren?</p>
     <div class="spellen">
-      ${k.leeftijd < 6 ? kaartKlank + kaartLees : kaartLees + kaartKlank}
-      <button class="spelkaart" disabled>
-        <span class="icoon">🇪🇸</span>
-        <span class="titel">Spaans</span>
-        <span class="sub">Komt binnenkort</span>
-      </button>
+      ${kaarten}
       <button class="spelkaart" id="album">
         <span class="icoon">🏅</span>
         <span class="titel">Stickerboek</span>
         <span class="sub">${v.stickers.length} van ${STICKERS.length}</span>
       </button>
     </div>
-    ${niv ? `<button class="link" id="opnieuw">Test opnieuw doen</button>` : ""}
   `);
   const terugKnop = document.getElementById("terug");
   if (terugKnop) terugKnop.onclick = schermKiezen;
-  document.getElementById("lees").onclick = () => (v.niveau ? speelLezen(kindId) : startToets(kindId));
-  document.getElementById("klank").onclick = () => speelKlanken(kindId);
   document.getElementById("album").onclick = () => schermAlbum(kindId);
+  app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => schermVak(kindId, b.dataset.vak)));
+}
+
+// ---------- scherm: spellen binnen een vak ----------
+function schermVak(kindId, vakId) {
+  huidigVak = vakId;
+  const k = opslag.kind(kindId);
+  const v = opslag.voortgang(kindId);
+  const vak = VAKKEN.find((x) => x.id === vakId);
+  let spellen = vak.spellen;
+  if (k.leeftijd < 6) spellen = [...spellen.filter((s) => s.jongEerst), ...spellen.filter((s) => !s.jongEerst)];
+  toon(`
+    <button class="terug" id="terug">← Vakken</button>
+    <h1>${vak.icoon} ${vak.titel}</h1>
+    <p class="teller">⭐ ${v.sterren} sterren</p>
+    <div class="spellen">
+      ${spellen
+        .map(
+          (s) => `
+      <button class="spelkaart" data-spel="${s.id}">
+        <span class="icoon">${s.icoon}</span>
+        <span class="titel">${s.titel}</span>
+        <span class="sub">${s.sub(v)}</span>
+      </button>`
+        )
+        .join("")}
+    </div>
+    ${vakId === "nl" && v.niveau ? `<button class="link" id="opnieuw">Leestest opnieuw doen</button>` : ""}
+  `);
+  document.getElementById("terug").onclick = () => schermMenu(kindId);
+  app.querySelectorAll("[data-spel]").forEach((b) => (b.onclick = () => vak.spellen.find((s) => s.id === b.dataset.spel).start(kindId)));
   const opnieuw = document.getElementById("opnieuw");
   if (opnieuw) opnieuw.onclick = () => startToets(kindId);
 }
@@ -164,8 +232,8 @@ function maakVraag(nr, recent) {
   return { goed, opties: schud([goed, ...fout]) };
 }
 
-function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug }) {
-  const zin = nr === 4;
+function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false }) {
+  const zin = nr === 4 && taal.startsWith("nl");
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
@@ -198,7 +266,11 @@ function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug }) {
   }
 
   const luister = document.getElementById("luister");
-  luister.onclick = () => spreek(vraag.goed.nl);
+  luister.onclick = () => spreek(vraag.goed.nl, taal);
+  if (voorlezen) {
+    luister.classList.remove("verborgen");
+    spreek(vraag.goed.nl, taal);
+  }
 
   let eersteKeer = true;
   app.querySelectorAll(".optie").forEach((b) => {
@@ -208,7 +280,7 @@ function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug }) {
         b.classList.add("goed");
         woordEl.classList.remove("weg");
         app.querySelectorAll(".optie").forEach((x) => (x.disabled = true));
-        spreek(vraag.goed.nl);
+        spreek(vraag.goed.nl, taal);
         onAntwoord(eersteKeer);
       } else {
         b.classList.add("fout");
@@ -216,6 +288,7 @@ function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug }) {
         eersteKeer = false;
         woordEl.classList.remove("weg");
         if (kanSpreken()) luister.classList.remove("verborgen");
+        if (voorlezen) spreek(vraag.goed.nl, taal);
       }
     };
   });
@@ -232,7 +305,7 @@ function startToets(kindId) {
     <p class="uitleg">${esc(k.naam)}, je krijgt een paar woorden te lezen. Tik op het plaatje dat erbij hoort. Het wordt steeds een beetje moeilijker. Geeft niks als je iets niet weet!</p>
     <button class="groot" id="start">Start</button>
   `);
-  document.getElementById("terug").onclick = () => schermMenu(kindId);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
   document.getElementById("start").onclick = () => toetsVraag(kindId, { nr: 1, vraagNr: 0, goed: 0, recent: [] });
 }
 
@@ -244,7 +317,7 @@ function toetsVraag(kindId, t) {
     vraag,
     nr: t.nr,
     flits: false,
-    onTerug: () => schermMenu(kindId),
+    onTerug: () => terugNaarVak(kindId),
     onAntwoord: (inEenKeer) => {
       setTimeout(() => {
         const s = { ...t, vraagNr: t.vraagNr + 1, goed: t.goed + (inEenKeer ? 1 : 0), recent: [...t.recent, vraag.goed.nl] };
@@ -282,7 +355,7 @@ function speelLezen(kindId, recent = []) {
     vraag,
     nr: v.niveau,
     flits,
-    onTerug: () => schermMenu(kindId),
+    onTerug: () => terugNaarVak(kindId),
     onAntwoord: (inEenKeer) => {
       verwerkAntwoord(kindId, inEenKeer);
       setTimeout(() => speelLezen(kindId, [...recent, vraag.goed.nl].slice(-6)), 1200);
@@ -358,7 +431,7 @@ function speelKlanken(kindId, recent = []) {
       ${opties.map((l) => `<button class="optie letter" data-l="${l}">${l}</button>`).join("")}
     </div>
   `);
-  document.getElementById("terug").onclick = () => schermMenu(kindId);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
   document.getElementById("luister").onclick = () => spreek(vraagTekst);
   spreek(vraagTekst);
 
@@ -397,6 +470,35 @@ function verwerkKlank(kindId, inEenKeer) {
     geschiedenis = [];
   }
   opslag.wijzigVoortgang(kindId, { klankNiveau: nr, klankGeschiedenis: geschiedenis });
+}
+
+// ---------- Spaans: woordjes ----------
+// Het Spaanse woord staat in beeld en wordt voorgelezen; kies het plaatje.
+// Gebruikt de Spaanse vertalingen uit woorden.js (niveau 1 t/m 3).
+const SPAANSE_WOORDEN = NIVEAUS.filter((n) => n.nr <= 3).flatMap((n) => n.items);
+
+function speelSpaans(kindId, recent = []) {
+  const v = opslag.voortgang(kindId);
+  const kandidaten = SPAANSE_WOORDEN.filter((i) => !recent.includes(i.es));
+  const goedItem = willekeurig(kandidaten);
+  const fout = schud(SPAANSE_WOORDEN.filter((i) => i.plaatje !== goedItem.plaatje && i.es !== goedItem.es)).slice(0, 2);
+  const naarVraag = (i) => ({ nl: i.es, plaatje: i.plaatje });
+  const goed = naarVraag(goedItem);
+  const vraag = { goed, opties: schud([goed, ...fout.map(naarVraag)]) };
+  toonVraag({
+    kop: `<span>🇪🇸 Spaans · ⭐ ${v.sterren}</span>`,
+    vraag,
+    nr: 1,
+    flits: false,
+    taal: "es-ES",
+    voorlezen: true,
+    onTerug: () => terugNaarVak(kindId),
+    onAntwoord: (inEenKeer) => {
+      if (inEenKeer) geefSter(kindId);
+      melding(`${goedItem.plaatje} ${esc(goedItem.es)} = ${esc(goedItem.nl)}`, 1500);
+      setTimeout(() => speelSpaans(kindId, [...recent, goedItem.es].slice(-8)), 1700);
+    },
+  });
 }
 
 // Ingelogd via familie.vandokkumburg.com: een kind gaat meteen naar zijn eigen profiel,
