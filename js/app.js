@@ -1,8 +1,8 @@
 import { NIVEAUS, STICKERS, STERREN_PER_STICKER } from "./woorden.js";
 import * as opslag from "./opslag.js";
-import { spreek, kanSpreken } from "./spraak.js";
+import { spreek, spreekReeks, kanSpreken } from "./spraak.js";
 import { KLANKEN, KLANK_NIVEAUS } from "./klanken.js";
-import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, GETAL_NL, GETAL_ES } from "./rekenen.js";
+import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
 
 const app = document.getElementById("app");
 
@@ -539,6 +539,7 @@ function speelSpaans(kindId, recent = []) {
     onAntwoord: (inEenKeer) => {
       if (inEenKeer) geefSter(kindId);
       melding(`${goedItem.plaatje} ${esc(goedItem.es)} = ${esc(goedItem.nl)}`, 1500);
+      spreekReeks([[goedItem.es, "es-ES"], [goedItem.nl, "nl-NL"]]);
       setTimeout(() => speelSpaans(kindId, [...recent, goedItem.es].slice(-8)), 1700);
     },
   });
@@ -551,8 +552,17 @@ function uitlegBlok(uitleg, beeld = "") {
       ${beeld ? `<div class="beeld">${beeld}</div>` : ""}
       <p>🇳🇱 ${uitleg.nl}</p>
       <p class="es">🇪🇸 ${uitleg.es}</p>
+      <button class="link luisteruitleg" id="luisteruitleg">🔊 Luister · Escucha</button>
       <button class="groot" id="volgende">Volgende ▶</button>
     </div>`;
+}
+
+function toonUitleg(uitleg, beeld, volgende, voorlezen = true) {
+  document.getElementById("uitleg").innerHTML = uitlegBlok(uitleg, beeld);
+  document.getElementById("volgende").onclick = volgende;
+  const lees = () => spreekReeks([[uitleg.nl, "nl-NL"], [uitleg.es, "es-ES"]]);
+  document.getElementById("luisteruitleg").onclick = lees;
+  if (voorlezen) lees();
 }
 
 function speelTellen(kindId) {
@@ -569,7 +579,9 @@ function speelTellen(kindId) {
     <div id="uitleg"></div>
   `);
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
-  spreek(`Hoeveel ${q.ding.nl} zie je?`);
+  const vraagNl = `Hoeveel ${q.ding.nl} zie je?`;
+  const vraagEs = `¿${q.ding.m ? "Cuántos" : "Cuántas"} ${q.ding.es} ves?`;
+  spreekReeks([[vraagNl, "nl-NL"], [vraagEs, "es-ES"]]);
   let eersteKeer = true;
   app.querySelectorAll(".getal").forEach((b) => {
     b.onclick = () => {
@@ -577,14 +589,12 @@ function speelTellen(kindId) {
         b.classList.add("goed");
         app.querySelectorAll(".getal").forEach((x) => (x.disabled = true));
         if (eersteKeer) geefSter(kindId);
-        spreek(`${GETAL_NL.slice(1, q.n + 1).join(", ")}. Je ziet er ${q.n}!`);
-        document.getElementById("uitleg").innerHTML = uitlegBlok(q.uitleg);
-        document.getElementById("volgende").onclick = () => speelTellen(kindId);
+        toonUitleg(q.uitleg, "", () => speelTellen(kindId));
       } else {
         b.classList.add("fout");
         b.disabled = true;
         eersteKeer = false;
-        spreek("Tel nog eens goed");
+        spreekReeks([["Tel nog eens goed", "nl-NL"], ["Cuenta otra vez", "es-ES"]]);
       }
     };
   });
@@ -624,8 +634,7 @@ function speelSommen(kindId) {
         app.querySelectorAll(".getal").forEach((x) => (x.disabled = true));
         hulp.remove();
         verwerkReken(kindId, eersteKeer);
-        document.getElementById("uitleg").innerHTML = uitlegBlok(q.uitleg, q.beeld);
-        document.getElementById("volgende").onclick = () => speelSommen(kindId);
+        toonUitleg(q.uitleg, q.beeld, () => speelSommen(kindId));
       } else {
         b.classList.add("fout");
         b.disabled = true;
