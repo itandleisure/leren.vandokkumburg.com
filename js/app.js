@@ -112,7 +112,7 @@ function schermMenu(kindId) {
         <span class="sub">Met welke letter begint het?</span>
       </button>`;
   toon(`
-    <button class="terug" id="terug">← Wie speelt er?</button>
+    ${ingelogd?.rol === "kind" ? "" : '<button class="terug" id="terug">← Wie speelt er?</button>'}
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
     <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
     <div class="spellen">
@@ -130,7 +130,8 @@ function schermMenu(kindId) {
     </div>
     ${niv ? `<button class="link" id="opnieuw">Test opnieuw doen</button>` : ""}
   `);
-  document.getElementById("terug").onclick = schermKiezen;
+  const terugKnop = document.getElementById("terug");
+  if (terugKnop) terugKnop.onclick = schermKiezen;
   document.getElementById("lees").onclick = () => (v.niveau ? speelLezen(kindId) : startToets(kindId));
   document.getElementById("klank").onclick = () => speelKlanken(kindId);
   document.getElementById("album").onclick = () => schermAlbum(kindId);
@@ -396,4 +397,17 @@ function verwerkKlank(kindId, inEenKeer) {
   opslag.wijzigVoortgang(kindId, { klankNiveau: nr, klankGeschiedenis: geschiedenis });
 }
 
-schermKiezen();
+// Ingelogd via familie.vandokkumburg.com: een kind gaat meteen naar zijn eigen profiel,
+// een ouder kiest zelf welk kind er speelt.
+let ingelogd = null;
+function naInloggen(ik) {
+  ingelogd = ik;
+  if (ik?.rol === "kind") {
+    const id = opslag.koppelGebruiker(ik);
+    if (id) return schermMenu(id);
+  }
+  schermKiezen();
+}
+window.addEventListener("vdk-ingelogd", (e) => naInloggen(e.detail));
+if (window.vdkIk) naInloggen(window.vdkIk);
+else schermKiezen();

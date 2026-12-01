@@ -62,3 +62,25 @@ export function resetVoortgang(kindId) {
   delete data.voortgang[kindId];
   bewaar();
 }
+
+// Koppel de ingelogde persoon (via familie.vandokkumburg.com) aan een profiel op dit apparaat.
+// Zoekt eerst op account, dan op naam. Sven en Zoë nemen de eerste standaardprofielen over
+// (Zoon en Dochter), zodat de voortgang op dit apparaat blijft. Geeft het profiel-id terug.
+const gewoon = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function koppelGebruiker(ik) {
+  const voornaam = String(ik?.naam || "").trim().split(/\s+/)[0];
+  if (!voornaam) return null;
+  let k = data.kinderen.find((x) => x.userId === ik.id) || data.kinderen.find((x) => gewoon(x.naam) === gewoon(voornaam));
+  if (!k) {
+    const std = kind({ sven: "k1", zoe: "k2" }[gewoon(voornaam)]);
+    if (std && !std.userId && ["Zoon", "Dochter"].includes(std.naam)) k = std;
+  }
+  if (!k) {
+    k = { id: "u-" + ik.id, naam: voornaam, leeftijd: 6, avatar: "🙂" };
+    data.kinderen.push(k);
+  }
+  k.userId = ik.id;
+  k.naam = voornaam;
+  bewaar();
+  return k.id;
+}
