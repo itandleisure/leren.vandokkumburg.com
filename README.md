@@ -24,7 +24,11 @@ Open daarna http://localhost:8000.
 
 ## Live zetten
 
-Upload `index.html`, `css/` en `js/` naar de map van het subdomein `leren` bij de hosting.
+De site draait op GitHub Pages: elke push naar `main` staat binnen een paar minuten live op https://leren.vandokkumburg.com.
+
+Eenmalig ingesteld:
+- GitHub → Settings → Pages: *Deploy from a branch*, `main`, map `/ (root)`, custom domain `leren.vandokkumburg.com`, *Enforce HTTPS* aan.
+- DNS bij Zxcs: CNAME-record `leren` → `itandleisure.github.io.`
 
 ## Woorden toevoegen
 
