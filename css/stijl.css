@@ -122,3 +122,4 @@ button:disabled { cursor: default; }
 .letters.keuzes-2 { grid-template-columns: repeat(2, 1fr); }
 .optie.letter { font-size: clamp(4rem, 18vw, 6.5rem); font-weight: 800; font-family: "Comic Sans MS", "Nunito", system-ui, sans-serif; color: var(--paars); }
 .optie.letter.goed { color: #fff; }
+.terug.familie{display:inline-block;text-decoration:none;margin-right:8px}

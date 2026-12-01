@@ -45,6 +45,7 @@ function schermKiezen() {
     )
     .join("");
   toon(`
+    <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
     <h1>Wie speelt er?</h1>
     <div class="kindkaarten">${kaarten}</div>
     <button class="link" id="aanpassen">✏️ Namen aanpassen</button>
@@ -112,6 +113,7 @@ function schermMenu(kindId) {
         <span class="sub">Met welke letter begint het?</span>
       </button>`;
   toon(`
+    <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
     ${ingelogd?.rol === "kind" ? "" : '<button class="terug" id="terug">← Wie speelt er?</button>'}
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
     <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
