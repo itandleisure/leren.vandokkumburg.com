@@ -2,6 +2,7 @@ import { NIVEAUS, STICKERS, STERREN_PER_STICKER } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import { spreek, kanSpreken } from "./spraak.js";
 import { KLANKEN, KLANK_NIVEAUS } from "./klanken.js";
+import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, GETAL_NL, GETAL_ES } from "./rekenen.js";
 
 const app = document.getElementById("app");
 
@@ -145,7 +146,31 @@ const VAKKEN = [
       },
     ],
   },
-  { id: "reken", titel: "Rekenen", icoon: "🔢", binnenkort: true, spellen: [] },
+  {
+    id: "reken",
+    titel: "Rekenen",
+    icoon: "🔢",
+    spellen: [
+      {
+        id: "tellen",
+        titel: "Tellen",
+        icoon: "🍎",
+        sub: () => "Hoeveel zie je er?",
+        jongEerst: true,
+        start: (kindId) => speelTellen(kindId),
+      },
+      {
+        id: "sommen",
+        titel: "Sommen",
+        icoon: "➕",
+        sub: (v) => {
+          const n = REKEN_NIVEAUS.find((x) => x.nr === v.rekenNiveau);
+          return n ? `Niveau ${n.nr}: ${n.naam}` : "Plus, min, keer en delen";
+        },
+        start: (kindId) => speelSommen(kindId),
+      },
+    ],
+  },
 ];
 
 let huidigVak = null;
@@ -514,6 +539,115 @@ function speelSpaans(kindId, recent = []) {
       setTimeout(() => speelSpaans(kindId, [...recent, goedItem.es].slice(-8)), 1700);
     },
   });
+}
+
+// ---------- Rekenen ----------
+// Na elk antwoord een korte uitleg in het Nederlands en het Spaans.
+function uitlegBlok(uitleg, beeld = "") {
+  return `<div class="uitlegvak">
+      ${beeld ? `<div class="beeld">${beeld}</div>` : ""}
+      <p>🇳🇱 ${uitleg.nl}</p>
+      <p class="es">🇪🇸 ${uitleg.es}</p>
+      <button class="groot" id="volgende">Volgende ▶</button>
+    </div>`;
+}
+
+function speelTellen(kindId) {
+  const v = opslag.voortgang(kindId);
+  const q = maakTelvraag(10);
+  toon(`
+    <div class="spelkop">
+      <button class="terug" id="terug">← Stoppen</button>
+      <div><span>⭐ ${v.sterren}</span></div>
+    </div>
+    <div class="woordvak telvak">${Array(q.n).fill(`<span>${q.ding.p}</span>`).join("")}</div>
+    ${tweetalig(`Hoeveel ${q.ding.nl} zie je?`, `¿${q.ding.m ? "Cuántos" : "Cuántas"} ${q.ding.es} ves?`)}
+    <div class="opties">${q.opties.map((n) => `<button class="optie getal" data-n="${n}">${n}</button>`).join("")}</div>
+    <div id="uitleg"></div>
+  `);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  spreek(`Hoeveel ${q.ding.nl} zie je?`);
+  let eersteKeer = true;
+  app.querySelectorAll(".getal").forEach((b) => {
+    b.onclick = () => {
+      if (Number(b.dataset.n) === q.n) {
+        b.classList.add("goed");
+        app.querySelectorAll(".getal").forEach((x) => (x.disabled = true));
+        if (eersteKeer) geefSter(kindId);
+        spreek(`${GETAL_NL.slice(1, q.n + 1).join(", ")}. Je ziet er ${q.n}!`);
+        document.getElementById("uitleg").innerHTML = uitlegBlok(q.uitleg);
+        document.getElementById("volgende").onclick = () => speelTellen(kindId);
+      } else {
+        b.classList.add("fout");
+        b.disabled = true;
+        eersteKeer = false;
+        spreek("Tel nog eens goed");
+      }
+    };
+  });
+}
+
+function speelSommen(kindId) {
+  const k = opslag.kind(kindId);
+  let v = opslag.voortgang(kindId);
+  if (!v.rekenNiveau) {
+    opslag.wijzigVoortgang(kindId, { rekenNiveau: startNiveau(k.leeftijd), rekenGeschiedenis: [] });
+    v = opslag.voortgang(kindId);
+  }
+  const niv = REKEN_NIVEAUS.find((x) => x.nr === v.rekenNiveau);
+  const q = maakSom(niv.nr);
+  toon(`
+    <div class="spelkop">
+      <button class="terug" id="terug">← Stoppen</button>
+      <div><span>Niveau ${niv.nr} · ⭐ ${v.sterren}</span></div>
+    </div>
+    <div class="woordvak"><div class="woord som">${q.som} = ?</div></div>
+    ${tweetalig("Reken uit en tik op het goede antwoord.", "Calcula y toca la respuesta correcta.")}
+    <div class="opties vier">${q.opties.map((n) => `<button class="optie getal" data-n="${n}">${n}</button>`).join("")}</div>
+    <button class="link" id="hulp">❓ Hulp · Ayuda</button>
+    <div id="uitleg"></div>
+  `);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  const hulp = document.getElementById("hulp");
+  hulp.onclick = () => {
+    hulp.remove();
+    document.getElementById("uitleg").innerHTML = q.beeld ? `<div class="uitlegvak"><div class="beeld">${q.beeld}</div></div>` : "";
+  };
+  let eersteKeer = true;
+  app.querySelectorAll(".getal").forEach((b) => {
+    b.onclick = () => {
+      if (Number(b.dataset.n) === q.antwoord) {
+        b.classList.add("goed");
+        app.querySelectorAll(".getal").forEach((x) => (x.disabled = true));
+        hulp.remove();
+        verwerkReken(kindId, eersteKeer);
+        document.getElementById("uitleg").innerHTML = uitlegBlok(q.uitleg, q.beeld);
+        document.getElementById("volgende").onclick = () => speelSommen(kindId);
+      } else {
+        b.classList.add("fout");
+        b.disabled = true;
+        eersteKeer = false;
+      }
+    };
+  });
+}
+
+function verwerkReken(kindId, inEenKeer) {
+  if (inEenKeer) geefSter(kindId);
+  const v = opslag.voortgang(kindId);
+  let nr = v.rekenNiveau;
+  let geschiedenis = [...(v.rekenGeschiedenis || []), inEenKeer].slice(-RONDE);
+  const laatste6 = geschiedenis.slice(-6);
+  if (geschiedenis.length >= RONDE && geschiedenis.filter(Boolean).length >= 9 && nr < REKEN_NIVEAUS.length) {
+    nr += 1;
+    geschiedenis = [];
+    const n = REKEN_NIVEAUS[nr - 1];
+    melding(`🚀 Niveau ${nr}: ${n.naam}<br><small>🇪🇸 ${n.es}</small>`, 2800);
+  } else if (laatste6.length === 6 && laatste6.filter(Boolean).length <= 2 && nr > 1) {
+    nr -= 1;
+    geschiedenis = [];
+  }
+  opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: geschiedenis });
 }
 
 // Ingelogd via familie.vandokkumburg.com: een kind gaat meteen naar zijn eigen profiel,

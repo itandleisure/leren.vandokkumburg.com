@@ -22,7 +22,8 @@ Een vak of spel toevoegen: zet een regel bij in de lijst `VAKKEN` bovenin `js/ap
   - niveau 2: drie keuzes uit alle letters, na 8 van 10 goed
   - woorden toevoegen in `js/klanken.js`
 - **Spaans → Woordjes**: het Spaanse woord staat in beeld en wordt voorgelezen, het kind kiest het plaatje en ziet daarna de Nederlandse vertaling
-- **Rekenen**: komt binnenkort
+- **Rekenen → Tellen** (voor de kleintjes): hoeveel appels, sterren… zie je? Daarna tellen in het Nederlands en Spaans
+- **Rekenen → Sommen**: 5 niveaus (plus tot 10, min tot 10, plus en min tot 20, keersommen, deelsommen) die vanzelf meegroeien. Na elk antwoord een korte uitleg in 🇳🇱 en 🇪🇸 met bolletjes als plaatje; ❓ Hulp toont de bolletjes vooraf. Logica in `js/rekenen.js`
 
 ## Lokaal draaien
 
