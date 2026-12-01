@@ -1,0 +1,98 @@
+// Woordenlijst voor "Lees het woord".
+// Elk item: het Nederlandse woord (of zinnetje), een plaatje (emoji) en alvast
+// het Spaanse woord voor later. Niveaus lopen op in moeilijkheid.
+
+export const NIVEAUS = [
+  {
+    nr: 1,
+    naam: "Korte woorden",
+    uitleg: "Woorden als vis, maan en boom",
+    items: [
+      { nl: "vis", plaatje: "🐟", es: "pez" },
+      { nl: "maan", plaatje: "🌙", es: "luna" },
+      { nl: "boom", plaatje: "🌳", es: "árbol" },
+      { nl: "kat", plaatje: "🐈", es: "gato" },
+      { nl: "bus", plaatje: "🚌", es: "autobús" },
+      { nl: "pen", plaatje: "🖊️", es: "bolígrafo" },
+      { nl: "roos", plaatje: "🌹", es: "rosa" },
+      { nl: "kip", plaatje: "🐔", es: "gallina" },
+      { nl: "bal", plaatje: "⚽", es: "pelota" },
+      { nl: "zon", plaatje: "☀️", es: "sol" },
+      { nl: "neus", plaatje: "👃", es: "nariz" },
+      { nl: "voet", plaatje: "🦶", es: "pie" },
+      { nl: "muis", plaatje: "🐭", es: "ratón" },
+      { nl: "boot", plaatje: "⛵", es: "barco" },
+      { nl: "taart", plaatje: "🎂", es: "tarta" },
+      { nl: "koe", plaatje: "🐄", es: "vaca" },
+    ],
+  },
+  {
+    nr: 2,
+    naam: "Medeklinkers samen",
+    uitleg: "Woorden als plant, slang en trein",
+    items: [
+      { nl: "slang", plaatje: "🐍", es: "serpiente" },
+      { nl: "spin", plaatje: "🕷️", es: "araña" },
+      { nl: "trein", plaatje: "🚆", es: "tren" },
+      { nl: "brood", plaatje: "🍞", es: "pan" },
+      { nl: "stoel", plaatje: "🪑", es: "silla" },
+      { nl: "krab", plaatje: "🦀", es: "cangrejo" },
+      { nl: "kroon", plaatje: "👑", es: "corona" },
+      { nl: "bloem", plaatje: "🌸", es: "flor" },
+      { nl: "fles", plaatje: "🍾", es: "botella" },
+      { nl: "plant", plaatje: "🪴", es: "planta" },
+      { nl: "strand", plaatje: "🏖️", es: "playa" },
+      { nl: "klok", plaatje: "⏰", es: "reloj" },
+      { nl: "draak", plaatje: "🐉", es: "dragón" },
+      { nl: "slak", plaatje: "🐌", es: "caracol" },
+      { nl: "sleutel", plaatje: "🔑", es: "llave" },
+      { nl: "schip", plaatje: "🚢", es: "barco" },
+    ],
+  },
+  {
+    nr: 3,
+    naam: "Lange woorden",
+    uitleg: "Woorden als olifant, banaan en vlinder",
+    items: [
+      { nl: "olifant", plaatje: "🐘", es: "elefante" },
+      { nl: "banaan", plaatje: "🍌", es: "plátano" },
+      { nl: "tomaat", plaatje: "🍅", es: "tomate" },
+      { nl: "schildpad", plaatje: "🐢", es: "tortuga" },
+      { nl: "vlinder", plaatje: "🦋", es: "mariposa" },
+      { nl: "paraplu", plaatje: "☂️", es: "paraguas" },
+      { nl: "aardbei", plaatje: "🍓", es: "fresa" },
+      { nl: "pinguïn", plaatje: "🐧", es: "pingüino" },
+      { nl: "raket", plaatje: "🚀", es: "cohete" },
+      { nl: "telefoon", plaatje: "📱", es: "teléfono" },
+      { nl: "pompoen", plaatje: "🎃", es: "calabaza" },
+      { nl: "wortel", plaatje: "🥕", es: "zanahoria" },
+      { nl: "eekhoorn", plaatje: "🐿️", es: "ardilla" },
+      { nl: "helikopter", plaatje: "🚁", es: "helicóptero" },
+      { nl: "sneeuwpop", plaatje: "⛄", es: "muñeco de nieve" },
+      { nl: "ananas", plaatje: "🍍", es: "piña" },
+    ],
+  },
+  {
+    nr: 4,
+    naam: "Zinnetjes",
+    uitleg: "Lees de zin en kies het plaatje",
+    items: [
+      { nl: "De hond rent in het park.", plaatje: "🐕", es: "El perro corre en el parque." },
+      { nl: "Ik eet een rode appel.", plaatje: "🍎", es: "Como una manzana roja." },
+      { nl: "De raket vliegt naar de maan.", plaatje: "🚀", es: "El cohete vuela a la luna." },
+      { nl: "Papa fietst naar zijn werk.", plaatje: "🚲", es: "Papá va en bici al trabajo." },
+      { nl: "Het regent, pak je paraplu.", plaatje: "☂️", es: "Llueve, coge tu paraguas." },
+      { nl: "De uil slaapt overdag.", plaatje: "🦉", es: "El búho duerme de día." },
+      { nl: "Wij bouwen een sneeuwpop.", plaatje: "⛄", es: "Hacemos un muñeco de nieve." },
+      { nl: "De vis zwemt in de zee.", plaatje: "🐟", es: "El pez nada en el mar." },
+      { nl: "Op mijn pizza ligt kaas.", plaatje: "🍕", es: "Mi pizza tiene queso." },
+      { nl: "De trein rijdt heel snel.", plaatje: "🚆", es: "El tren va muy rápido." },
+      { nl: "Oma bakt een grote taart.", plaatje: "🎂", es: "La abuela hace una tarta grande." },
+      { nl: "De aap zit hoog in de boom.", plaatje: "🐒", es: "El mono está en lo alto del árbol." },
+    ],
+  },
+];
+
+// Stickers die je verdient met sterren.
+export const STICKERS = ["🦄", "🐯", "🦖", "🐬", "🦊", "🐼", "🦁", "🐙", "🦜", "🐳", "🌈", "🏆", "🚒", "🛸", "🎸", "⚡"];
+export const STERREN_PER_STICKER = 10;
