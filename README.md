@@ -46,3 +46,6 @@ Eenmalig ingesteld:
 ## Woorden toevoegen
 
 In `js/woorden.js`: elk woord heeft een Nederlandse tekst, een plaatje (emoji) en alvast een Spaanse vertaling.
+
+## Live zetten
+Een push hier stuurt via `.github/workflows/familie.yml` een seintje naar de familie-repo, die de site meteen opnieuw samenstelt (secret `FAMILIE_TOKEN`).
