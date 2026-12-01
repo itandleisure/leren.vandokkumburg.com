@@ -241,6 +241,7 @@ function schermMenu(kindId) {
     ${ingelogd?.rol === "kind" ? "" : '<button class="terug" id="terug">← Wie speelt er?</button>'}
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
     <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
+    ${mijnProfiel(kindId) ? speeltijdRegel() : ""}
     ${tweetalig("Wat wil je leren?", "¿Qué quieres aprender?")}
     <div class="spellen">
       ${kaarten}
@@ -508,6 +509,41 @@ function geefSter(kindId) {
     }
   }
   opslag.wijzigVoortgang(kindId, { sterren, stickers });
+  speeltijdGoed(kindId, sterren % STERREN_PER_STICKER === 0);
+}
+
+// ---------- speeltijd: goede antwoorden leveren extra gameminuten op ----------
+// Alleen voor een ingelogd kind dat op zijn eigen profiel speelt. Werkt ook offline.
+let speeltijd = null;
+async function startSpeeltijd() {
+  if (ingelogd?.rol !== "kind" || speeltijd) return;
+  try {
+    const m = await import("https://familie.vandokkumburg.com/speeltijd.js");
+    speeltijd = await m.speeltijd();
+    if (speeltijd) speeltijd.op(() => { const el = document.getElementById("speeltijd"); if (el) el.outerHTML = speeltijdRegel(); });
+  } catch (e) {
+    console.warn("Speeltijd niet beschikbaar", e);
+  }
+}
+const mijnProfiel = (kindId) => speeltijd && ingelogd && opslag.kind(kindId)?.userId === ingelogd.id;
+function speeltijdGoed(kindId, ookSticker) {
+  if (!mijnProfiel(kindId)) return;
+  const r = speeltijd.goed();
+  if (!r.beloondMin) return;
+  const tekst = r.wasOp ? "Je mag weer gamen!" : `${r.beloondMin} minuten extra speeltijd!`;
+  setTimeout(() => {
+    melding(`<div class="groot-icoon">🎮</div>+${r.beloondMin} minuten speeltijd!<br>${r.wasOp ? "Je mag weer gamen!" : "Goed gedaan!"}`, 3500);
+    spreek(tekst);
+  }, ookSticker ? 2600 : 900);
+}
+const minuten = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : `${sec / 60} min`);
+function speeltijdRegel() {
+  const s = speeltijd?.stand();
+  if (!s || !s.beperkt) return '<p id="speeltijd" hidden></p>';
+  const nog = s.maxBereikt ? "Je hebt vandaag alle extra minuten verdiend." : `Nog ${s.nogGoed} goed voor +${s.minPerBeloning} min.`;
+  return s.tegoedSec > 0
+    ? `<p id="speeltijd" class="speeltijd">🎮 Nog <b>${minuten(s.tegoedSec)}</b> speeltijd · ${nog} <a href="https://familie.vandokkumburg.com/games/">Naar Games</a></p>`
+    : `<p id="speeltijd" class="speeltijd op">🎮 Speeltijd op. ${nog}</p>`;
 }
 
 // Niveau omhoog na 15 vragen met 13 in één keer goed; terug bij 4 fout van de laatste 6.
@@ -747,13 +783,19 @@ function verwerkReken(kindId, inEenKeer) {
 // Ingelogd via familie.vandokkumburg.com: een kind gaat meteen naar zijn eigen profiel,
 // een ouder krijgt ook een eigen profiel (vooraan) en kiest zelf wie er speelt.
 let ingelogd = null;
-function naInloggen(ik) {
+async function naInloggen(ik) {
   ingelogd = ik;
   opslag.noemKinderen();
   const id = ik ? opslag.koppelGebruiker(ik) : null;
+  await startSpeeltijd();
   if (ik?.rol === "kind" && id) return schermMenu(id);
   schermKiezen();
 }
 window.addEventListener("vdk-ingelogd", (e) => naInloggen(e.detail));
 if (window.vdkIk) naInloggen(window.vdkIk);
 else schermKiezen();
+
+// Offline werken (ook op vakantie): bestanden bewaren op het apparaat.
+try {
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
+} catch (e) {}
