@@ -143,3 +143,11 @@ button:disabled { cursor: default; }
 .bolletjes-rij.tweede { color: #e17055; }
 .bolletjes-rij.weg { color: #b2bec3; text-decoration: line-through; }
 .luisteruitleg { display: block; color: var(--paars); margin: .25rem 0 0; padding: .25rem 0; }
+
+/* niveau kiezen */
+.niveaulinks { margin-top: 1rem; display: flex; flex-direction: column; align-items: center; }
+.niveaulinks .link { margin-top: .25rem; }
+.niveaulijst { display: flex; flex-direction: column; gap: .6rem; }
+.niveaukeuze { background: var(--kaart); border-radius: 1rem; padding: .8rem 1rem; text-align: left; display: flex; flex-direction: column; gap: .2rem; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+.niveaukeuze span { color: #636e72; font-size: .95rem; }
+.niveaukeuze.gekozen { background: var(--geel); }

@@ -1,7 +1,7 @@
-import { NIVEAUS, STICKERS, STERREN_PER_STICKER } from "./woorden.js";
+import { NIVEAUS, NIVELES_ES, STICKERS, STERREN_PER_STICKER } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
-import { KLANKEN, KLANK_NIVEAUS } from "./klanken.js";
+import { KLANKEN, KLANK_NIVEAUS, SILABAS, SILABA_NIVEAUS } from "./klanken.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
 
 const app = document.getElementById("app");
@@ -17,7 +17,25 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const niveau = (nr) => NIVEAUS.find((n) => n.nr === nr);
+
+// ---------- leerlijnen voor lezen ----------
+// Nederlands volgt de groepen, Spaans de cursos (zie docs/LEERLIJN.md).
+const LIJNEN = {
+  nl: { id: "nl", niveaus: NIVEAUS, taal: "nl-NL" },
+  es: { id: "es", niveaus: NIVELES_ES, taal: "es-ES" },
+};
+const OMHOOG_NA = 15; // pas na 15 vragen kijken of het niveau omhoog kan…
+const OMHOOG_GOED = 13; // …en dan moeten er 13 in één keer goed zijn
+
+function leesStand(kindId, lijnId) {
+  return opslag.voortgang(kindId).lezen?.[lijnId] || { niveau: null, geschiedenis: [] };
+}
+function zetLeesStand(kindId, lijnId, stand) {
+  const lezen = { ...(opslag.voortgang(kindId).lezen || {}) };
+  lezen[lijnId] = { ...leesStand(kindId, lijnId), ...stand };
+  opslag.wijzigVoortgang(kindId, { lezen });
+}
+const niveauVan = (lijnId, nr) => LIJNEN[lijnId].niveaus.find((n) => n.nr === nr);
 
 // Uitleg in het Nederlands en het Spaans, elk met een vlaggetje ervoor.
 function tweetalig(nl, es, klasse = "opdracht") {
@@ -112,26 +130,38 @@ function schermAanpassen() {
 // een regel bijzetten en een functie schrijven die het spel start.
 // `sub` mag een functie zijn die de voortgang krijgt; `jongEerst` zet een spel
 // bovenaan bij kinderen onder de 6.
+const leesSpel = (lijnId, id, titel, icoon) => ({
+  id,
+  titel,
+  icoon,
+  sub: (v) => {
+    const st = v.lezen?.[lijnId];
+    const n = st?.niveau && niveauVan(lijnId, st.niveau);
+    return n ? `${n.groep} · ${n.naam}` : "Begin met een korte test";
+  },
+  start: (kindId) => (leesStand(kindId, lijnId).niveau ? speelLezen(kindId, lijnId) : startToets(kindId, lijnId)),
+  niveaus: {
+    lijst: LIJNEN[lijnId].niveaus.map((n) => ({ nr: n.nr, label: `${n.groep} · ${n.naam}`, uitleg: n.uitleg })),
+    huidig: (kindId) => leesStand(kindId, lijnId).niveau,
+    kies: (kindId, nr) => zetLeesStand(kindId, lijnId, { niveau: nr, geschiedenis: [] }),
+    toets: (kindId) => startToets(kindId, lijnId),
+  },
+});
+
 const VAKKEN = [
   {
     id: "nl",
     titel: "Nederlands",
     icoon: "🇳🇱",
     spellen: [
-      {
-        id: "lees",
-        titel: "Lees het woord",
-        icoon: "📖",
-        sub: (v) => (v.niveau ? `Niveau ${v.niveau}: ${niveau(v.niveau).naam}` : "Begin met een korte test"),
-        start: (kindId) => (opslag.voortgang(kindId).niveau ? speelLezen(kindId) : startToets(kindId)),
-      },
+      leesSpel("nl", "lees", "Lees het woord", "📖"),
       {
         id: "klank",
         titel: "Klankenspel",
         icoon: "🔤",
-        sub: () => "Met welke letter begint het?",
+        sub: () => "groep 1-2 · Met welke letter begint het?",
         jongEerst: true,
-        start: (kindId) => speelKlanken(kindId),
+        start: (kindId) => speelKlanken(kindId, "nl"),
       },
     ],
   },
@@ -140,6 +170,15 @@ const VAKKEN = [
     titel: "Spaans",
     icoon: "🇪🇸",
     spellen: [
+      leesSpel("es", "leer", "Leer la palabra", "📖"),
+      {
+        id: "silabas",
+        titel: "Sílabas",
+        icoon: "🔤",
+        sub: () => "Infantil · ¿Con qué sílaba empieza?",
+        jongEerst: true,
+        start: (kindId) => speelKlanken(kindId, "es"),
+      },
       {
         id: "es-woordjes",
         titel: "Woordjes",
@@ -158,7 +197,7 @@ const VAKKEN = [
         id: "tellen",
         titel: "Tellen",
         icoon: "🍎",
-        sub: () => "Hoeveel zie je er?",
+        sub: () => "groep 1-2 · Infantil · Hoeveel zie je er?",
         jongEerst: true,
         start: (kindId) => speelTellen(kindId),
       },
@@ -168,9 +207,14 @@ const VAKKEN = [
         icoon: "➕",
         sub: (v) => {
           const n = REKEN_NIVEAUS.find((x) => x.nr === v.rekenNiveau);
-          return n ? `Niveau ${n.nr}: ${n.naam}` : "Plus, min, keer en delen";
+          return n ? `${n.groep} · ${n.curso} · ${n.naam}` : "Plus, min, keer en delen";
         },
         start: (kindId) => speelSommen(kindId),
+        niveaus: {
+          lijst: REKEN_NIVEAUS.map((n) => ({ nr: n.nr, label: `${n.groep} · ${n.curso} · ${n.naam}`, uitleg: n.es })),
+          huidig: (kindId) => opslag.voortgang(kindId).rekenNiveau,
+          kies: (kindId, nr) => opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: [] }),
+        },
       },
     ],
   },
@@ -237,12 +281,47 @@ function schermVak(kindId, vakId) {
         )
         .join("")}
     </div>
-    ${vakId === "nl" && v.niveau ? `<button class="link" id="opnieuw">Leestest opnieuw doen</button>` : ""}
+    <div class="niveaulinks">
+      ${spellen
+        .filter((s) => s.niveaus)
+        .map((s) => `<button class="link" data-niveaus="${s.id}">⚙️ Niveau kiezen: ${s.titel}</button>`)
+        .join("")}
+    </div>
   `);
   document.getElementById("terug").onclick = () => schermMenu(kindId);
   app.querySelectorAll("[data-spel]").forEach((b) => (b.onclick = () => vak.spellen.find((s) => s.id === b.dataset.spel).start(kindId)));
-  const opnieuw = document.getElementById("opnieuw");
-  if (opnieuw) opnieuw.onclick = () => startToets(kindId);
+  app.querySelectorAll("[data-niveaus]").forEach(
+    (b) => (b.onclick = () => schermNiveaus(kindId, vakId, vak.spellen.find((s) => s.id === b.dataset.niveaus)))
+  );
+}
+
+// ---------- scherm: niveau kiezen (voor ouders) ----------
+function schermNiveaus(kindId, vakId, spel) {
+  const huidig = spel.niveaus.huidig(kindId);
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>${spel.icoon} ${spel.titel}</h1>
+    ${tweetalig("Kies een niveau", "Elige un nivel")}
+    <div class="niveaulijst">
+      ${spel.niveaus.lijst
+        .map(
+          (n) => `<button class="niveaukeuze ${n.nr === huidig ? "gekozen" : ""}" data-nr="${n.nr}">
+            <strong>${n.nr}. ${n.label}</strong><span>${n.uitleg}</span></button>`
+        )
+        .join("")}
+    </div>
+    ${spel.niveaus.toets ? `<button class="link" id="toets">📝 Test opnieuw doen</button>` : ""}
+  `);
+  document.getElementById("terug").onclick = () => schermVak(kindId, vakId);
+  app.querySelectorAll("[data-nr]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        spel.niveaus.kies(kindId, Number(b.dataset.nr));
+        schermVak(kindId, vakId);
+      })
+  );
+  const toets = document.getElementById("toets");
+  if (toets) toets.onclick = () => spel.niveaus.toets(kindId);
 }
 
 // ---------- scherm: stickerboek ----------
@@ -261,16 +340,15 @@ function schermAlbum(kindId) {
 }
 
 // ---------- een vraag: woord + drie plaatjes ----------
-function maakVraag(nr, recent) {
-  const items = niveau(nr).items;
+function maakVraag(lijnId, nr, recent) {
+  const items = niveauVan(lijnId, nr).items;
   const kandidaten = items.filter((i) => !recent.includes(i.nl));
   const goed = willekeurig(kandidaten.length ? kandidaten : items);
   const fout = schud(items.filter((i) => i.plaatje !== goed.plaatje)).slice(0, 2);
   return { goed, opties: schud([goed, ...fout]) };
 }
 
-function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false }) {
-  const zin = nr === 4 && taal.startsWith("nl");
+function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false }) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
@@ -291,7 +369,7 @@ function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug, taal = "nl-NL",
   const woordEl = document.getElementById("woord");
   const nogEl = document.getElementById("nogeens");
   if (flits) {
-    const duur = nr >= 3 ? 1500 : 1000;
+    const duur = 1200;
     setTimeout(() => {
       woordEl.classList.add("weg");
       nogEl.classList.remove("verborgen");
@@ -332,9 +410,11 @@ function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug, taal = "nl-NL",
 }
 
 // ---------- instaptoets ----------
+// Per niveau 3 woorden. Alle 3 goed: door naar het volgende niveau.
+// Bij de eerste fout stopt de test en begint het kind op dat niveau.
 const TOETS_PER_NIVEAU = 3;
 
-function startToets(kindId) {
+function startToets(kindId, lijnId) {
   const k = opslag.kind(kindId);
   toon(`
     <button class="terug" id="terug">← Terug</button>
@@ -348,66 +428,71 @@ function startToets(kindId) {
     <button class="groot" id="start">Start</button>
   `);
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
-  document.getElementById("start").onclick = () => toetsVraag(kindId, { nr: 1, vraagNr: 0, goed: 0, recent: [] });
+  document.getElementById("start").onclick = () => toetsVraag(kindId, lijnId, { nr: 1, vraagNr: 0, goed: 0, recent: [] });
 }
 
-function toetsVraag(kindId, t) {
-  const vraag = maakVraag(t.nr, t.recent);
-  const bolletjes = NIVEAUS.map((n) => `<span class="bol ${n.nr < t.nr ? "klaar" : n.nr === t.nr ? "nu" : ""}"></span>`).join("");
+function toetsVraag(kindId, lijnId, t) {
+  const lijn = LIJNEN[lijnId];
+  const vraag = maakVraag(lijnId, t.nr, t.recent);
+  const bolletjes = lijn.niveaus.map((n) => `<span class="bol ${n.nr < t.nr ? "klaar" : n.nr === t.nr ? "nu" : ""}"></span>`).join("");
   toonVraag({
     kop: `<span class="bolletjes">${bolletjes}</span>`,
     vraag,
-    nr: t.nr,
+    zin: !!niveauVan(lijnId, t.nr).zin,
     flits: false,
+    taal: lijn.taal,
     onTerug: () => terugNaarVak(kindId),
     onAntwoord: (inEenKeer) => {
       setTimeout(() => {
-        const s = { ...t, vraagNr: t.vraagNr + 1, goed: t.goed + (inEenKeer ? 1 : 0), recent: [...t.recent, vraag.goed.nl] };
-        if (s.vraagNr < TOETS_PER_NIVEAU) return toetsVraag(kindId, s);
-        const gehaald = s.goed >= 2;
-        if (gehaald && s.nr < NIVEAUS.length) return toetsVraag(kindId, { nr: s.nr + 1, vraagNr: 0, goed: 0, recent: [] });
-        eindToets(kindId, s.nr);
+        if (!inEenKeer) return eindToets(kindId, lijnId, t.nr);
+        const s = { ...t, vraagNr: t.vraagNr + 1, goed: t.goed + 1, recent: [...t.recent, vraag.goed.nl] };
+        if (s.vraagNr < TOETS_PER_NIVEAU) return toetsVraag(kindId, lijnId, s);
+        if (s.nr < lijn.niveaus.length) return toetsVraag(kindId, lijnId, { nr: s.nr + 1, vraagNr: 0, goed: 0, recent: [] });
+        eindToets(kindId, lijnId, s.nr);
       }, 900);
     },
   });
 }
 
-function eindToets(kindId, nr) {
-  opslag.wijzigVoortgang(kindId, { niveau: nr, geschiedenis: [] });
-  const niv = niveau(nr);
+function eindToets(kindId, lijnId, nr) {
+  zetLeesStand(kindId, lijnId, { niveau: nr, geschiedenis: [] });
+  const niv = niveauVan(lijnId, nr);
   toon(`
     <h1>🎉 Goed gedaan!</h1>
     ${esOnder("¡Muy bien!")}
-    <p class="uitleg">Jij begint bij <strong>niveau ${niv.nr}: ${niv.naam}</strong>.<br>${niv.uitleg}.</p>
+    <p class="uitleg">Jij begint bij <strong>niveau ${niv.nr}: ${niv.naam}</strong> (${niv.groep}).<br>${niv.uitleg}.</p>
     <button class="groot" id="spelen">Spelen!</button>
   `);
-  document.getElementById("spelen").onclick = () => speelLezen(kindId);
+  document.getElementById("spelen").onclick = () => speelLezen(kindId, lijnId);
 }
 
 // ---------- het spel zelf ----------
-const RONDE = 10; // na 10 vragen kijken of het niveau omhoog of omlaag moet
-
-function speelLezen(kindId, recent = []) {
+function speelLezen(kindId, lijnId, recent = []) {
   const v = opslag.voortgang(kindId);
-  const flits = !!v.flits;
-  const vraag = maakVraag(v.niveau, recent);
-  const niv = niveau(v.niveau);
+  const lijn = LIJNEN[lijnId];
+  const stand = leesStand(kindId, lijnId);
+  const niv = niveauVan(lijnId, stand.niveau);
+  const flits = !!v.flits && !niv.zin;
+  const vraag = maakVraag(lijnId, stand.niveau, recent);
   toonVraag({
-    kop: `<span>Niveau ${niv.nr} · ⭐ ${v.sterren}</span>
-          <label class="flits"><input type="checkbox" id="flits" ${flits ? "checked" : ""}> ⚡ Flits</label>`,
+    kop: `<span>${niv.groep} · ${niv.naam} · ⭐ ${v.sterren}</span>
+          ${niv.zin ? "" : `<label class="flits"><input type="checkbox" id="flits" ${flits ? "checked" : ""}> ⚡ Flits</label>`}`,
     vraag,
-    nr: v.niveau,
+    zin: !!niv.zin,
     flits,
+    taal: lijn.taal,
     onTerug: () => terugNaarVak(kindId),
     onAntwoord: (inEenKeer) => {
-      verwerkAntwoord(kindId, inEenKeer);
-      setTimeout(() => speelLezen(kindId, [...recent, vraag.goed.nl].slice(-6)), 1200);
+      verwerkAntwoord(kindId, lijnId, inEenKeer);
+      setTimeout(() => speelLezen(kindId, lijnId, [...recent, vraag.goed.nl].slice(-6)), 1200);
     },
   });
-  document.getElementById("flits").onchange = (e) => {
-    opslag.wijzigVoortgang(kindId, { flits: e.target.checked });
-    speelLezen(kindId, recent);
-  };
+  const flitsEl = document.getElementById("flits");
+  if (flitsEl)
+    flitsEl.onchange = (e) => {
+      opslag.wijzigVoortgang(kindId, { flits: e.target.checked });
+      speelLezen(kindId, lijnId, recent);
+    };
 }
 
 // Eén ster per goed antwoord (in één keer); elke 10 sterren een sticker.
@@ -425,37 +510,42 @@ function geefSter(kindId) {
   opslag.wijzigVoortgang(kindId, { sterren, stickers });
 }
 
-function verwerkAntwoord(kindId, inEenKeer) {
-  if (inEenKeer) geefSter(kindId);
-  const v = opslag.voortgang(kindId);
-  let nr = v.niveau;
-  let geschiedenis = [...v.geschiedenis, inEenKeer].slice(-RONDE);
-
-  const aantalGoed = geschiedenis.filter(Boolean).length;
+// Niveau omhoog na 15 vragen met 13 in één keer goed; terug bij 4 fout van de laatste 6.
+function volgendNiveau(nr, geschiedenis, max) {
   const laatste6 = geschiedenis.slice(-6);
-  if (geschiedenis.length >= RONDE && aantalGoed >= 9 && nr < NIVEAUS.length) {
-    nr += 1;
-    geschiedenis = [];
-    melding(`🚀 Knap! Door naar niveau ${nr}`, 2500);
-  } else if (laatste6.length === 6 && laatste6.filter(Boolean).length <= 2 && nr > 1) {
-    nr -= 1;
-    geschiedenis = [];
-    melding(`Even een stapje terug naar niveau ${nr}`, 2500);
-  }
-
-  opslag.wijzigVoortgang(kindId, { niveau: nr, geschiedenis });
+  if (geschiedenis.length >= OMHOOG_NA && geschiedenis.filter(Boolean).length >= OMHOOG_GOED && nr < max) return nr + 1;
+  if (laatste6.length === 6 && laatste6.filter(Boolean).length <= 2 && nr > 1) return nr - 1;
+  return nr;
 }
 
-// ---------- klankenspel: met welke letter begint het? ----------
+function verwerkAntwoord(kindId, lijnId, inEenKeer) {
+  if (inEenKeer) geefSter(kindId);
+  const stand = leesStand(kindId, lijnId);
+  let geschiedenis = [...stand.geschiedenis, inEenKeer].slice(-OMHOOG_NA);
+  const nr = volgendNiveau(stand.niveau, geschiedenis, LIJNEN[lijnId].niveaus.length);
+  if (nr !== stand.niveau) {
+    geschiedenis = [];
+    const n = niveauVan(lijnId, nr);
+    melding(nr > stand.niveau ? `🚀 Knap! Door naar ${n.naam}` : `Even een stapje terug: ${n.naam}`, 2500);
+  }
+  zetLeesStand(kindId, lijnId, { niveau: nr, geschiedenis });
+}
+
+// ---------- klankenspel (NL: beginletter) en sílabas (ES: beginlettergreep) ----------
 // Alles wordt voorgelezen, zodat een kind dat nog niet leest zelf kan spelen.
-function speelKlanken(kindId, recent = []) {
+const KLANK_SOORTEN = {
+  nl: { data: KLANKEN, niveaus: KLANK_NIVEAUS, taal: "nl-NL", sleutel: "klank", nl: "Met welke letter begint het?", es: "¿Con qué letra empieza?", goed: "Goed zo!" },
+  es: { data: SILABAS, niveaus: SILABA_NIVEAUS, taal: "es-ES", sleutel: "silaba", nl: "Met welke lettergreep begint het?", es: "¿Con qué sílaba empieza?", goed: "¡Muy bien!" },
+};
+
+function speelKlanken(kindId, soortId, recent = []) {
+  const soort = KLANK_SOORTEN[soortId];
   const v = opslag.voortgang(kindId);
-  const nr = v.klankNiveau || 1;
-  const niv = KLANK_NIVEAUS.find((n) => n.nr === nr);
+  const nr = v[soort.sleutel + "Niveau"] || 1;
+  const niv = soort.niveaus.find((n) => n.nr === nr);
 
   const letter = willekeurig(niv.letters.filter((l) => !recent.slice(-2).includes(l)));
-  const woorden = KLANKEN[letter];
-  const woord = willekeurig(woorden);
+  const woord = willekeurig(soort.data[letter]);
   const andere = schud(niv.letters.filter((l) => l !== letter)).slice(0, niv.keuzes - 1);
   const opties = schud([letter, ...andere]);
 
@@ -468,14 +558,14 @@ function speelKlanken(kindId, recent = []) {
       <span class="plaatje">${woord.p}</span>
       <span class="luister">🔊</span>
     </button>
-    ${tweetalig("Met welke letter begint het?", "¿Con qué letra empieza?")}
+    ${tweetalig(soort.nl, soort.es)}
     <div class="opties letters keuzes-${niv.keuzes}">
       ${opties.map((l) => `<button class="optie letter" data-l="${l}">${l}</button>`).join("")}
     </div>
   `);
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
   // Alleen het woord, even wachten, en nog een keer: "kat … kat".
-  const zegWoord = () => spreekTweeKeer(woord.w, 1500);
+  const zegWoord = () => spreekTweeKeer(woord.w, 1500, soort.taal);
   document.getElementById("luister").onclick = zegWoord;
   zegWoord();
 
@@ -485,9 +575,9 @@ function speelKlanken(kindId, recent = []) {
       if (b.dataset.l === letter) {
         b.classList.add("goed");
         app.querySelectorAll(".letter").forEach((x) => (x.disabled = true));
-        spreek(`Goed zo! ${woord.w}`);
-        verwerkKlank(kindId, eersteKeer);
-        setTimeout(() => speelKlanken(kindId, [...recent, letter].slice(-4)), 1800);
+        spreek(`${soort.goed} ${woord.w}`, soort.taal);
+        verwerkKlank(kindId, soort, eersteKeer);
+        setTimeout(() => speelKlanken(kindId, soortId, [...recent, letter].slice(-4)), 1800);
       } else {
         b.classList.add("fout");
         b.disabled = true;
@@ -498,28 +588,24 @@ function speelKlanken(kindId, recent = []) {
   });
 }
 
-function verwerkKlank(kindId, inEenKeer) {
+function verwerkKlank(kindId, soort, inEenKeer) {
   if (inEenKeer) geefSter(kindId);
   const v = opslag.voortgang(kindId);
-  let nr = v.klankNiveau || 1;
-  let geschiedenis = [...(v.klankGeschiedenis || []), inEenKeer].slice(-RONDE);
-  const goed = geschiedenis.filter(Boolean).length;
-  const laatste6 = geschiedenis.slice(-6);
-  if (nr === 1 && geschiedenis.length >= RONDE && goed >= 8) {
-    nr = 2;
+  const nrSleutel = soort.sleutel + "Niveau", gsSleutel = soort.sleutel + "Geschiedenis";
+  const oud = v[nrSleutel] || 1;
+  let geschiedenis = [...(v[gsSleutel] || []), inEenKeer].slice(-OMHOOG_NA);
+  const nr = volgendNiveau(oud, geschiedenis, soort.niveaus.length);
+  if (nr !== oud) {
     geschiedenis = [];
-    melding("🚀 Knap! Nu met drie letters", 2500);
-  } else if (nr === 2 && laatste6.length === 6 && laatste6.filter(Boolean).length <= 2) {
-    nr = 1;
-    geschiedenis = [];
+    if (nr > oud) melding(`🚀 Knap! Nu met ${soort.niveaus[nr - 1].keuzes} keuzes`, 2500);
   }
-  opslag.wijzigVoortgang(kindId, { klankNiveau: nr, klankGeschiedenis: geschiedenis });
+  opslag.wijzigVoortgang(kindId, { [nrSleutel]: nr, [gsSleutel]: geschiedenis });
 }
 
 // ---------- Spaans: woordjes ----------
 // Het Spaanse woord staat in beeld en wordt voorgelezen; kies het plaatje.
-// Gebruikt de Spaanse vertalingen uit woorden.js (niveau 1 t/m 3).
-const SPAANSE_WOORDEN = NIVEAUS.filter((n) => n.nr <= 3).flatMap((n) => n.items);
+// Gebruikt de Spaanse vertalingen bij de Nederlandse woorden in woorden.js.
+const SPAANSE_WOORDEN = NIVEAUS.flatMap((n) => n.items).filter((i) => i.es);
 
 function speelSpaans(kindId, recent = []) {
   const v = opslag.voortgang(kindId);
@@ -532,7 +618,6 @@ function speelSpaans(kindId, recent = []) {
   toonVraag({
     kop: `<span>🇪🇸 Spaans · ⭐ ${v.sterren}</span>`,
     vraag,
-    nr: 1,
     flits: false,
     taal: "es-ES",
     voorlezen: true,
@@ -613,7 +698,7 @@ function speelSommen(kindId) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
-      <div><span>Niveau ${niv.nr} · ⭐ ${v.sterren}</span></div>
+      <div><span>${niv.groep} · ${niv.curso} · ⭐ ${v.sterren}</span></div>
     </div>
     <div class="woordvak"><div class="woord som">${q.som} = ?</div></div>
     ${tweetalig("Reken uit en tik op het goede antwoord.", "Calcula y toca la respuesta correcta.")}
@@ -648,17 +733,13 @@ function speelSommen(kindId) {
 function verwerkReken(kindId, inEenKeer) {
   if (inEenKeer) geefSter(kindId);
   const v = opslag.voortgang(kindId);
-  let nr = v.rekenNiveau;
-  let geschiedenis = [...(v.rekenGeschiedenis || []), inEenKeer].slice(-RONDE);
-  const laatste6 = geschiedenis.slice(-6);
-  if (geschiedenis.length >= RONDE && geschiedenis.filter(Boolean).length >= 9 && nr < REKEN_NIVEAUS.length) {
-    nr += 1;
+  const oud = v.rekenNiveau;
+  let geschiedenis = [...(v.rekenGeschiedenis || []), inEenKeer].slice(-OMHOOG_NA);
+  const nr = volgendNiveau(oud, geschiedenis, REKEN_NIVEAUS.length);
+  if (nr !== oud) {
     geschiedenis = [];
     const n = REKEN_NIVEAUS[nr - 1];
-    melding(`🚀 Niveau ${nr}: ${n.naam}<br><small>🇪🇸 ${n.es}</small>`, 2800);
-  } else if (laatste6.length === 6 && laatste6.filter(Boolean).length <= 2 && nr > 1) {
-    nr -= 1;
-    geschiedenis = [];
+    if (nr > oud) melding(`🚀 Niveau ${nr}: ${n.naam}<br><small>🇪🇸 ${n.es}</small>`, 2800);
   }
   opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: geschiedenis });
 }

@@ -1,6 +1,6 @@
 # Leren · Familie Van Dokkumburg
 
-Spelenderwijs leren lezen (en straks Spaans) voor de kinderen. Onderdeel van familie.vandokkumburg.com, naast Gezin en Games. Zie [docs/PLAN.md](docs/PLAN.md) voor het totaalplan.
+Spelenderwijs leren lezen en rekenen, in het Nederlands en het Spaans. Onderdeel van familie.vandokkumburg.com, naast Gezin en Games. Zie [docs/PLAN.md](docs/PLAN.md) voor het totaalplan.
 
 ## Opbouw
 
@@ -10,20 +10,20 @@ Een vak of spel toevoegen: zet een regel bij in de lijst `VAKKEN` bovenin `js/ap
 
 ## Wat zit erin
 
+De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per curso. Zie [docs/LEERLIJN.md](docs/LEERLIJN.md) voor de hele leerlijn en de bronnen.
+
 - **Wie speelt er?**: kindprofielen met naam, leeftijd en avatar
-- **Nederlands → Lees het woord**: lees een woord of zin en tik het juiste plaatje aan
-  - instaptoets die het startniveau bepaalt
-  - 4 niveaus; het spel gaat vanzelf omhoog (9 van 10 goed) of omlaag (4 van 6 fout)
-  - ⚡ flitslezen: het woord verdwijnt na even
-  - 🔊 voorlezen na een fout antwoord
-  - sterren, en elke 10 sterren een sticker in het stickerboek
-- **Nederlands → Klankenspel** (voor kinderen die nog niet lezen): een plaatje, het woord wordt voorgelezen, en het kind tikt de beginletter aan
-  - niveau 1: twee keuzes uit makkelijke letters (m, s, v, r, a, o, k, h)
-  - niveau 2: drie keuzes uit alle letters, na 8 van 10 goed
-  - woorden toevoegen in `js/klanken.js`
-- **Spaans → Woordjes**: het Spaanse woord staat in beeld en wordt voorgelezen, het kind kiest het plaatje en ziet daarna de Nederlandse vertaling
-- **Rekenen → Tellen** (voor de kleintjes): hoeveel appels, sterren… zie je? Daarna tellen in het Nederlands en Spaans
-- **Rekenen → Sommen**: 5 niveaus (plus tot 10, min tot 10, plus en min tot 20, keersommen, deelsommen) die vanzelf meegroeien. Na elk antwoord een korte uitleg in 🇳🇱 en 🇪🇸 met bolletjes als plaatje; ❓ Hulp toont de bolletjes vooraf. Logica in `js/rekenen.js`
+- **Nederlands → Lees het woord**: 9 niveaus van groep 3 (korte klanken) tot groep 6 (raadsels). Instaptoets, ⚡ flitslezen, 🔊 voorlezen na een fout
+- **Nederlands → Klankenspel** (groep 1-2): woord horen ("kat … kat") en de beginletter kiezen
+- **Spaans → Leer la palabra**: 7 niveles van Infantil (ma-no) tot 4º (adivinanzas), zelfde opzet als Lees het woord
+- **Spaans → Sílabas** (Infantil): woord horen en de beginlettergreep kiezen (ma, pa, ca…)
+- **Spaans → Woordjes**: Spaans woord horen en het plaatje kiezen, daarna de Nederlandse vertaling
+- **Rekenen → Tellen** (groep 1-2 / Infantil): hoeveel zie je er? Tellen in beide talen
+- **Rekenen → Sommen**: 9 niveaus van plus tot 10 (groep 3 / 1º) tot deeltafels (groep 6 / 4º). Na elk antwoord uitleg in 🇳🇱 en 🇪🇸, voorgelezen in beide talen
+
+Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje terug bij 4 fout van de laatste 6. Ouders kunnen per spel via **⚙️ Niveau kiezen** zelf een niveau aanzetten. Sterren uit alle spellen tellen samen voor het stickerboek.
+
+Woorden en zinnen staan in `js/woorden.js`, klanken en sílabas in `js/klanken.js`, sommen in `js/rekenen.js`.
 
 ## Lokaal draaien
 
@@ -42,10 +42,6 @@ De site draait op GitHub Pages: elke push naar `main` staat binnen een paar minu
 Eenmalig ingesteld:
 - GitHub → Settings → Pages: *Deploy from a branch*, `main`, map `/ (root)`, custom domain `leren.vandokkumburg.com`, *Enforce HTTPS* aan.
 - DNS bij Zxcs: CNAME-record `leren` → `itandleisure.github.io.`
-
-## Woorden toevoegen
-
-In `js/woorden.js`: elk woord heeft een Nederlandse tekst, een plaatje (emoji) en alvast een Spaanse vertaling.
 
 ## Live zetten
 Een push hier stuurt via `.github/workflows/familie.yml` een seintje naar de familie-repo, die de site meteen opnieuw samenstelt (secret `FAMILIE_TOKEN`).

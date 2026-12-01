@@ -25,3 +25,26 @@ export const KLANK_NIVEAUS = [
   { nr: 1, naam: "Twee letters", keuzes: 2, letters: ["m", "s", "v", "r", "a", "o", "k", "h"] },
   { nr: 2, naam: "Drie letters", keuzes: 3, letters: Object.keys(KLANKEN) },
 ];
+
+// Spaans voor de kleintjes (Infantil): met welke lettergreep begint het woord?
+export const SILABAS = {
+  ma: [{ w: "mano", p: "✋" }, { w: "mariposa", p: "🦋" }, { w: "manzana", p: "🍎" }],
+  pa: [{ w: "pato", p: "🦆" }, { w: "patata", p: "🥔" }, { w: "paloma", p: "🕊️" }],
+  ca: [{ w: "casa", p: "🏠" }, { w: "caballo", p: "🐴" }, { w: "cama", p: "🛏️" }],
+  lu: [{ w: "luna", p: "🌙" }],
+  so: [{ w: "sopa", p: "🍲" }, { w: "sol", p: "☀️" }],
+  ga: [{ w: "gato", p: "🐈" }, { w: "gallina", p: "🐔" }, { w: "gafas", p: "👓" }],
+  va: [{ w: "vaca", p: "🐄" }, { w: "vaso", p: "🥛" }],
+  pe: [{ w: "pera", p: "🍐" }, { w: "perro", p: "🐕" }, { w: "pez", p: "🐟" }, { w: "pelota", p: "⚽" }],
+  mo: [{ w: "mono", p: "🐒" }, { w: "moto", p: "🏍️" }],
+  ra: [{ w: "rana", p: "🐸" }, { w: "ratón", p: "🐭" }],
+  ta: [{ w: "taza", p: "☕" }, { w: "tarta", p: "🎂" }],
+  to: [{ w: "tomate", p: "🍅" }, { w: "toro", p: "🐂" }, { w: "tortuga", p: "🐢" }],
+  co: [{ w: "conejo", p: "🐰" }, { w: "coche", p: "🚗" }, { w: "corona", p: "👑" }, { w: "cohete", p: "🚀" }],
+  pi: [{ w: "piña", p: "🍍" }, { w: "pizza", p: "🍕" }],
+};
+
+export const SILABA_NIVEAUS = [
+  { nr: 1, naam: "Dos sílabas", keuzes: 2, letters: ["ma", "pa", "ca", "lu", "so", "ga", "mo", "ra"] },
+  { nr: 2, naam: "Tres sílabas", keuzes: 3, letters: ["ma", "pa", "ca", "lu", "so", "ga", "va", "pe", "mo", "ra", "ta", "to", "co", "pi"] },
+];
