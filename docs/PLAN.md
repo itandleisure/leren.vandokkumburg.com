@@ -5,9 +5,9 @@
 | Adres | Wat | Repo |
 |---|---|---|
 | **familie.vandokkumburg.com** | Startpagina met centrale login en drie knoppen | nog aan te maken |
-| gezin.fransvandokkumburg.com | Gezinsapp (boodschappen, taken, financiën…) | bestaand |
-| games.fransvandokkumburg.com | Spelletjes | bestaand |
-| leren.fransvandokkumburg.com | Leren lezen en Spaans voor de kinderen | deze repo |
+| gezin.vandokkumburg.com | Gezinsapp (boodschappen, taken, financiën…). Nu nog op gezin.fransvandokkumburg.com | bestaand |
+| games.vandokkumburg.com | Spelletjes. Nu nog op games.fransvandokkumburg.com | bestaand |
+| **leren.vandokkumburg.com** | Leren lezen en Spaans voor de kinderen | deze repo |
 
 Elk onderdeel heeft een eigen repo. Een wijziging in Leren raakt Gezin en Games dus niet.
 
@@ -40,16 +40,11 @@ $$;
 
 Elke tabel in een app-schema krijgt dan een RLS-regel zoals `using (public.heeft_toegang('leren'))`.
 
-**Inloggen over twee domeinen heen.** De startpagina staat op `vandokkumburg.com` en de apps op `fransvandokkumburg.com`. Een browser deelt de login niet tussen twee verschillende domeinen, ook niet via een cookie. Daarom zo:
+**Inloggen over de subdomeinen heen.** Alles komt onder `vandokkumburg.com`. Dan kan de login gedeeld worden via één cookie op `.vandokkumburg.com`: in elke app krijgt de Supabase-client een eigen `storage` die die cookie leest en schrijft. Je logt één keer in op familie.vandokkumburg.com en bent dan ook ingelogd op leren., games. en gezin. Kom je rechtstreeks op een app zonder login, dan stuurt die je naar familie.vandokkumburg.com om in te loggen en daarna terug.
 
-1. Je logt in op familie.vandokkumburg.com.
-2. Klik je op een knop, dan stuurt de startpagina je door naar de app met de login-gegevens in het `#`-deel van de link (dat deel komt nooit bij een server terecht).
-3. De app leest ze uit met `supabase.auth.setSession(...)`, haalt ze direct uit de adresbalk en bewaart de login zelf.
-4. Kom je rechtstreeks op een app zonder login, dan stuurt die je naar familie.vandokkumburg.com om in te loggen en daarna terug.
+Zolang Games en Gezin nog op `fransvandokkumburg.com` staan, delen die de login niet automatisch. Het advies is ze ook te verhuizen naar games. en gezin.vandokkumburg.com; de oude adressen kunnen dan doorsturen naar de nieuwe.
 
-Binnen `fransvandokkumburg.com` kunnen de drie apps de login wél delen via een cookie op `.fransvandokkumburg.com`, zodat je bij wisselen tussen Leren, Games en Gezin niet opnieuw hoeft.
-
-In Supabase moeten bij *Authentication → URL Configuration* alle vier de adressen als toegestane redirect staan.
+In Supabase moet bij *Authentication → URL Configuration* `https://*.vandokkumburg.com/**` als toegestane redirect staan.
 
 ## Scheiding in de database
 
@@ -72,4 +67,4 @@ Schema's `games` en `leren` moeten in Supabase bij *API → Exposed schemas* sta
 2. **Klankenspel** voor de 4-jarige: klank horen, letter of plaatje aantikken.
 3. **Spaans**: de woordenlijst heeft al Spaanse vertalingen, zodat er plaatje + woord + uitspraak kan komen.
 4. **Supabase koppelen**: voortgang in schema `leren`, zodat die op elk apparaat hetzelfde is.
-5. **Live zetten**: subdomein `leren` aanmaken bij Zxcs (DirectAdmin → Subdomeinen) en de bestanden uploaden. Het is een statische site zonder build-stap.
+5. **Live zetten**: subdomein `leren` aanmaken voor vandokkumburg.com bij de hosting en de bestanden uploaden. Het is een statische site zonder build-stap.
