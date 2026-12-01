@@ -11,6 +11,10 @@ Spelenderwijs leren lezen (en straks Spaans) voor de kinderen. Onderdeel van fam
   - ⚡ flitslezen: het woord verdwijnt na even
   - 🔊 voorlezen na een fout antwoord
   - sterren, en elke 10 sterren een sticker in het stickerboek
+- **Klankenspel** (voor kinderen die nog niet lezen): een plaatje, het woord wordt voorgelezen, en het kind tikt de beginletter aan
+  - niveau 1: twee keuzes uit makkelijke letters (m, s, v, r, a, o, k, h)
+  - niveau 2: drie keuzes uit alle letters, na 8 van 10 goed
+  - woorden toevoegen in `js/klanken.js`
 
 ## Lokaal draaien
 

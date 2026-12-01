@@ -1,6 +1,7 @@
 import { NIVEAUS, STICKERS, STERREN_PER_STICKER } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import { spreek, kanSpreken } from "./spraak.js";
+import { KLANKEN, KLANK_NIVEAUS } from "./klanken.js";
 
 const app = document.getElementById("app");
 
@@ -98,21 +99,24 @@ function schermMenu(kindId) {
   const k = opslag.kind(kindId);
   const v = opslag.voortgang(kindId);
   const niv = v.niveau ? niveau(v.niveau) : null;
+  const kaartLees = `
+      <button class="spelkaart" id="lees">
+        <span class="icoon">📖</span>
+        <span class="titel">Lees het woord</span>
+        <span class="sub">${niv ? `Niveau ${niv.nr}: ${niv.naam}` : "Begin met een korte test"}</span>
+      </button>`;
+  const kaartKlank = `
+      <button class="spelkaart" id="klank">
+        <span class="icoon">🔤</span>
+        <span class="titel">Klankenspel</span>
+        <span class="sub">Met welke letter begint het?</span>
+      </button>`;
   toon(`
     <button class="terug" id="terug">← Wie speelt er?</button>
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
     <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
     <div class="spellen">
-      <button class="spelkaart" id="lees">
-        <span class="icoon">📖</span>
-        <span class="titel">Lees het woord</span>
-        <span class="sub">${niv ? `Niveau ${niv.nr}: ${niv.naam}` : "Begin met een korte test"}</span>
-      </button>
-      <button class="spelkaart" disabled>
-        <span class="icoon">🔤</span>
-        <span class="titel">Klankenspel</span>
-        <span class="sub">Komt binnenkort</span>
-      </button>
+      ${k.leeftijd < 6 ? kaartKlank + kaartLees : kaartLees + kaartKlank}
       <button class="spelkaart" disabled>
         <span class="icoon">🇪🇸</span>
         <span class="titel">Spaans</span>
@@ -128,6 +132,7 @@ function schermMenu(kindId) {
   `);
   document.getElementById("terug").onclick = schermKiezen;
   document.getElementById("lees").onclick = () => (v.niveau ? speelLezen(kindId) : startToets(kindId));
+  document.getElementById("klank").onclick = () => speelKlanken(kindId);
   document.getElementById("album").onclick = () => schermAlbum(kindId);
   const opnieuw = document.getElementById("opnieuw");
   if (opnieuw) opnieuw.onclick = () => startToets(kindId);
@@ -286,21 +291,26 @@ function speelLezen(kindId, recent = []) {
   };
 }
 
-function verwerkAntwoord(kindId, inEenKeer) {
+// Eén ster per goed antwoord (in één keer); elke 10 sterren een sticker.
+function geefSter(kindId) {
   const v = opslag.voortgang(kindId);
-  let { sterren, stickers, niveau: nr } = v;
-  let geschiedenis = [...v.geschiedenis, inEenKeer].slice(-RONDE);
-
-  if (inEenKeer) {
-    sterren += 1;
-    if (sterren % STERREN_PER_STICKER === 0) {
-      const nieuw = STICKERS.find((s) => !stickers.includes(s));
-      if (nieuw) {
-        stickers = [...stickers, nieuw];
-        melding(`<div class="groot-icoon">${nieuw}</div>Nieuwe sticker!`, 2500);
-      }
+  const sterren = v.sterren + 1;
+  let stickers = v.stickers;
+  if (sterren % STERREN_PER_STICKER === 0) {
+    const nieuw = STICKERS.find((s) => !stickers.includes(s));
+    if (nieuw) {
+      stickers = [...stickers, nieuw];
+      melding(`<div class="groot-icoon">${nieuw}</div>Nieuwe sticker!`, 2500);
     }
   }
+  opslag.wijzigVoortgang(kindId, { sterren, stickers });
+}
+
+function verwerkAntwoord(kindId, inEenKeer) {
+  if (inEenKeer) geefSter(kindId);
+  const v = opslag.voortgang(kindId);
+  let nr = v.niveau;
+  let geschiedenis = [...v.geschiedenis, inEenKeer].slice(-RONDE);
 
   const aantalGoed = geschiedenis.filter(Boolean).length;
   const laatste6 = geschiedenis.slice(-6);
@@ -314,7 +324,76 @@ function verwerkAntwoord(kindId, inEenKeer) {
     melding(`Even een stapje terug naar niveau ${nr}`, 2500);
   }
 
-  opslag.wijzigVoortgang(kindId, { sterren, stickers, niveau: nr, geschiedenis });
+  opslag.wijzigVoortgang(kindId, { niveau: nr, geschiedenis });
+}
+
+// ---------- klankenspel: met welke letter begint het? ----------
+// Alles wordt voorgelezen, zodat een kind dat nog niet leest zelf kan spelen.
+function speelKlanken(kindId, recent = []) {
+  const v = opslag.voortgang(kindId);
+  const nr = v.klankNiveau || 1;
+  const niv = KLANK_NIVEAUS.find((n) => n.nr === nr);
+
+  const letter = willekeurig(niv.letters.filter((l) => !recent.slice(-2).includes(l)));
+  const woorden = KLANKEN[letter];
+  const woord = willekeurig(woorden);
+  const andere = schud(niv.letters.filter((l) => l !== letter)).slice(0, niv.keuzes - 1);
+  const opties = schud([letter, ...andere]);
+  const vraagTekst = `${woord.w}. Met welke letter begint ${woord.w}?`;
+
+  toon(`
+    <div class="spelkop">
+      <button class="terug" id="terug">← Stoppen</button>
+      <div><span>⭐ ${v.sterren}</span></div>
+    </div>
+    <button class="woordvak klankplaatje" id="luister" aria-label="Luister nog eens">
+      <span class="plaatje">${woord.p}</span>
+      <span class="luister">🔊</span>
+    </button>
+    <p class="opdracht">Met welke letter begint het?</p>
+    <div class="opties letters keuzes-${niv.keuzes}">
+      ${opties.map((l) => `<button class="optie letter" data-l="${l}">${l}</button>`).join("")}
+    </div>
+  `);
+  document.getElementById("terug").onclick = () => schermMenu(kindId);
+  document.getElementById("luister").onclick = () => spreek(vraagTekst);
+  spreek(vraagTekst);
+
+  let eersteKeer = true;
+  app.querySelectorAll(".letter").forEach((b) => {
+    b.onclick = () => {
+      if (b.dataset.l === letter) {
+        b.classList.add("goed");
+        app.querySelectorAll(".letter").forEach((x) => (x.disabled = true));
+        spreek(`Goed zo! ${woord.w}`);
+        verwerkKlank(kindId, eersteKeer);
+        setTimeout(() => speelKlanken(kindId, [...recent, letter].slice(-4)), 1800);
+      } else {
+        b.classList.add("fout");
+        b.disabled = true;
+        eersteKeer = false;
+        spreek(`Probeer nog eens. ${woord.w}`);
+      }
+    };
+  });
+}
+
+function verwerkKlank(kindId, inEenKeer) {
+  if (inEenKeer) geefSter(kindId);
+  const v = opslag.voortgang(kindId);
+  let nr = v.klankNiveau || 1;
+  let geschiedenis = [...(v.klankGeschiedenis || []), inEenKeer].slice(-RONDE);
+  const goed = geschiedenis.filter(Boolean).length;
+  const laatste6 = geschiedenis.slice(-6);
+  if (nr === 1 && geschiedenis.length >= RONDE && goed >= 8) {
+    nr = 2;
+    geschiedenis = [];
+    melding("🚀 Knap! Nu met drie letters", 2500);
+  } else if (nr === 2 && laatste6.length === 6 && laatste6.filter(Boolean).length <= 2) {
+    nr = 1;
+    geschiedenis = [];
+  }
+  opslag.wijzigVoortgang(kindId, { klankNiveau: nr, klankGeschiedenis: geschiedenis });
 }
 
 schermKiezen();

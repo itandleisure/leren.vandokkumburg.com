@@ -113,3 +113,12 @@ button:disabled { cursor: default; }
   box-shadow: 0 12px 40px rgba(0,0,0,.25); animation: hup .6s; z-index: 10; text-align: center;
 }
 .groot-icoon { font-size: 5rem; }
+
+/* klankenspel */
+.klankplaatje { width: 100%; display: flex; align-items: center; justify-content: center; gap: 1rem; position: relative; }
+.klankplaatje .plaatje { font-size: clamp(5rem, 22vw, 8rem); line-height: 1; }
+.klankplaatje .luister { position: absolute; right: 1rem; bottom: .75rem; font-size: 2rem; }
+.letters { max-width: 32rem; margin: 0 auto; }
+.letters.keuzes-2 { grid-template-columns: repeat(2, 1fr); }
+.optie.letter { font-size: clamp(4rem, 18vw, 6.5rem); font-weight: 800; font-family: "Comic Sans MS", "Nunito", system-ui, sans-serif; color: var(--paars); }
+.optie.letter.goed { color: #fff; }
