@@ -18,6 +18,13 @@ const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const niveau = (nr) => NIVEAUS.find((n) => n.nr === nr);
 
+// Uitleg in het Nederlands en het Spaans, elk met een vlaggetje ervoor.
+function tweetalig(nl, es, klasse = "opdracht") {
+  return `<div class="tweetalig ${klasse}"><p>🇳🇱 ${nl}</p><p class="es">🇪🇸 ${es}</p></div>`;
+}
+// Alleen de Spaanse regel, onder een Nederlandse kop.
+const esOnder = (tekst) => `<p class="ondertitel">🇪🇸 ${tekst}</p>`;
+
 function toon(html) {
   app.innerHTML = html;
   window.scrollTo(0, 0);
@@ -47,6 +54,7 @@ function schermKiezen() {
   toon(`
     <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
     <h1>Wie speelt er?</h1>
+    ${esOnder("¿Quién juega?")}
     <div class="kindkaarten">${kaarten}</div>
     <button class="link" id="aanpassen">✏️ Namen aanpassen</button>
   `);
@@ -161,7 +169,7 @@ function schermMenu(kindId) {
     ${ingelogd?.rol === "kind" ? "" : '<button class="terug" id="terug">← Wie speelt er?</button>'}
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
     <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
-    <p class="opdracht">Wat wil je leren?</p>
+    ${tweetalig("Wat wil je leren?", "¿Qué quieres aprender?")}
     <div class="spellen">
       ${kaarten}
       <button class="spelkaart" id="album">
@@ -217,7 +225,8 @@ function schermAlbum(kindId) {
   toon(`
     <button class="terug" id="terug">← Terug</button>
     <h1>Stickerboek</h1>
-    <p class="teller">Nog ${nog} ⭐ tot je volgende sticker</p>
+    ${esOnder("Álbum de pegatinas")}
+    ${tweetalig(`Nog ${nog} ⭐ tot je volgende sticker`, `Faltan ${nog} ⭐ para tu próxima pegatina`, "teller")}
     <div class="album">${vakjes}</div>
   `);
   document.getElementById("terug").onclick = () => schermMenu(kindId);
@@ -243,7 +252,7 @@ function toonVraag({ kop, vraag, nr, flits, onAntwoord, onTerug, taal = "nl-NL",
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
     </div>
-    <p class="opdracht">${zin ? "Welk plaatje past bij de zin?" : "Welk plaatje hoort bij het woord?"}</p>
+    ${zin ? tweetalig("Welk plaatje past bij de zin?", "¿Qué dibujo va con la frase?") : tweetalig("Welk plaatje hoort bij het woord?", "¿Qué dibujo va con la palabra?")}
     <div class="opties">
       ${vraag.opties.map((o, i) => `<button class="optie" data-i="${i}">${o.plaatje}</button>`).join("")}
     </div>
@@ -302,7 +311,12 @@ function startToets(kindId) {
   toon(`
     <button class="terug" id="terug">← Terug</button>
     <h1>Even kijken wat je al kunt</h1>
-    <p class="uitleg">${esc(k.naam)}, je krijgt een paar woorden te lezen. Tik op het plaatje dat erbij hoort. Het wordt steeds een beetje moeilijker. Geeft niks als je iets niet weet!</p>
+    ${esOnder("Vamos a ver lo que ya sabes")}
+    ${tweetalig(
+      `${esc(k.naam)}, je krijgt een paar woorden te lezen. Tik op het plaatje dat erbij hoort. Het wordt steeds een beetje moeilijker. Geeft niks als je iets niet weet!`,
+      "Vas a leer unas palabras. Toca el dibujo que va con cada palabra. Poco a poco será más difícil. ¡No pasa nada si no sabes alguna!",
+      "uitleg"
+    )}
     <button class="groot" id="start">Start</button>
   `);
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
@@ -335,6 +349,7 @@ function eindToets(kindId, nr) {
   const niv = niveau(nr);
   toon(`
     <h1>🎉 Goed gedaan!</h1>
+    ${esOnder("¡Muy bien!")}
     <p class="uitleg">Jij begint bij <strong>niveau ${niv.nr}: ${niv.naam}</strong>.<br>${niv.uitleg}.</p>
     <button class="groot" id="spelen">Spelen!</button>
   `);
@@ -426,7 +441,7 @@ function speelKlanken(kindId, recent = []) {
       <span class="plaatje">${woord.p}</span>
       <span class="luister">🔊</span>
     </button>
-    <p class="opdracht">Met welke letter begint het?</p>
+    ${tweetalig("Met welke letter begint het?", "¿Con qué letra empieza?")}
     <div class="opties letters keuzes-${niv.keuzes}">
       ${opties.map((l) => `<button class="optie letter" data-l="${l}">${l}</button>`).join("")}
     </div>

@@ -123,3 +123,8 @@ button:disabled { cursor: default; }
 .optie.letter { font-size: clamp(4rem, 18vw, 6.5rem); font-weight: 800; font-family: "Comic Sans MS", "Nunito", system-ui, sans-serif; color: var(--paars); }
 .optie.letter.goed { color: #fff; }
 .terug.familie{display:inline-block;text-decoration:none;margin-right:8px}
+
+/* tweetalige uitleg */
+.tweetalig p { margin: .2rem 0; }
+.tweetalig .es { font-size: .85em; opacity: .85; font-style: italic; }
+.ondertitel { color: #fff; margin: -.75rem 0 1rem; font-style: italic; opacity: .9; }
