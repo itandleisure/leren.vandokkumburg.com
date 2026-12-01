@@ -7,6 +7,13 @@
   <title>Leren · Familie Van Dokkumburg</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
   <link rel="stylesheet" href="css/stijl.css">
+<!-- Inlog via familie.vandokkumburg.com: pagina pas tonen na controle van inlog en recht -->
+<style>html:not(.vdk-ok){visibility:hidden}</style>
+<script type="module">
+  import('https://familie.vandokkumburg.com/sessie.js')
+    .then(m => m.poort('leren'))
+    .catch(() => { if (!navigator.onLine) document.documentElement.classList.add('vdk-ok'); });
+</script>
 </head>
 <body>
   <main id="app"></main>
