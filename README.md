@@ -4,7 +4,7 @@ Spelenderwijs leren lezen en rekenen, in het Nederlands en het Spaans. Onderdeel
 
 ## Opbouw
 
-Wie speelt er? → vak kiezen (Nederlands, Spaans, Rekenen) → spel kiezen. Het stickerboek staat bij de vakken en telt alle sterren samen.
+Inloggen via familie.vandokkumburg.com → vak kiezen (Nederlands, Spaans, Rekenen) → spel kiezen. Iedereen speelt met zijn eigen account, dus er is geen keuzescherm meer. Het stickerboek staat bij de vakken en telt alle sterren samen.
 
 Een vak of spel toevoegen: zet een regel bij in de lijst `VAKKEN` bovenin `js/app.js` en schrijf de functie die het spel start. Een vak met `binnenkort: true` staat grijs in het menu.
 
@@ -12,7 +12,6 @@ Een vak of spel toevoegen: zet een regel bij in de lijst `VAKKEN` bovenin `js/ap
 
 De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per curso. Zie [docs/LEERLIJN.md](docs/LEERLIJN.md) voor de hele leerlijn en de bronnen.
 
-- **Wie speelt er?**: kindprofielen met naam, leeftijd en avatar
 - **Nederlands → Lees het woord**: 9 niveaus van groep 3 (korte klanken) tot groep 6 (raadsels). Instaptoets, ⚡ flitslezen, 🔊 voorlezen na een fout
 - **Nederlands → Klankenspel** (groep 1-2): woord horen ("kat … kat") en de beginletter kiezen
 - **Spaans → Leer la palabra**: 7 niveles van Infantil (ma-no) tot 4º (adivinanzas), zelfde opzet als Lees het woord

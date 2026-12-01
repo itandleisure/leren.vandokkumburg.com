@@ -57,72 +57,14 @@ function melding(html, ms = 1800) {
   setTimeout(() => el.remove(), ms);
 }
 
-// ---------- scherm: wie speelt er? ----------
-function schermKiezen() {
-  const eigen = ingelogd && opslag.kinderen().find((k) => k.userId === ingelogd.id);
-  const kaarten = opslag
-    .kinderen()
-    .slice()
-    .sort((a, b) => (b === eigen) - (a === eigen))
-    .map(
-      (k) => `
-      <button class="kindkaart" data-kind="${k.id}">
-        <span class="avatar">${k.avatar}</span>
-        <span class="naam">${esc(k.naam)}</span>
-        <span class="sterren">⭐ ${opslag.voortgang(k.id).sterren}</span>
-      </button>`
-    )
-    .join("");
+// ---------- geen inlog ----------
+// Leren gebruikt de inlog van familie.vandokkumburg.com: iedereen speelt met zijn eigen account.
+function schermGeenInlog() {
   toon(`
-    <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
-    <h1>Wie speelt er?</h1>
-    ${esOnder("¿Quién juega?")}
-    <div class="kindkaarten">${kaarten}</div>
-    <button class="link" id="aanpassen">✏️ Namen aanpassen</button>
+    <h1>📖 Leren</h1>
+    ${tweetalig("Log eerst in via de familiepagina.", "Primero inicia sesión en la página de la familia.", "uitleg")}
+    <a class="groot" href="https://familie.vandokkumburg.com/?terug=${encodeURIComponent(location.href)}">🏠 Naar inloggen</a>
   `);
-  app.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => schermMenu(b.dataset.kind)));
-  document.getElementById("aanpassen").onclick = schermAanpassen;
-}
-
-// ---------- scherm: namen en avatars aanpassen ----------
-const AVATARS = ["🦖", "🦄", "🐯", "🐼", "🦊", "🐸", "🐱", "🐶", "🦁", "🐰", "🚀", "⚽"];
-
-function schermAanpassen() {
-  const rijen = opslag
-    .kinderen()
-    .map(
-      (k) => `
-      <fieldset class="aanpassen" data-kind="${k.id}">
-        <label>Naam <input name="naam" value="${esc(k.naam)}" maxlength="20"></label>
-        <label>Leeftijd <input name="leeftijd" type="number" min="2" max="14" value="${k.leeftijd}"></label>
-        <div class="avatarkeuze">
-          ${AVATARS.map((a) => `<button type="button" class="${a === k.avatar ? "gekozen" : ""}" data-avatar="${a}">${a}</button>`).join("")}
-        </div>
-      </fieldset>`
-    )
-    .join("");
-  toon(`
-    <h1>Namen aanpassen</h1>
-    <form id="form">${rijen}<button class="groot" type="submit">Klaar</button></form>
-  `);
-  app.querySelectorAll(".avatarkeuze button").forEach(
-    (b) =>
-      (b.onclick = () => {
-        b.parentElement.querySelectorAll("button").forEach((x) => x.classList.remove("gekozen"));
-        b.classList.add("gekozen");
-      })
-  );
-  document.getElementById("form").onsubmit = (e) => {
-    e.preventDefault();
-    app.querySelectorAll("fieldset[data-kind]").forEach((f) => {
-      opslag.wijzigKind(f.dataset.kind, {
-        naam: f.querySelector("[name=naam]").value.trim() || "Speler",
-        leeftijd: Number(f.querySelector("[name=leeftijd]").value) || 6,
-        avatar: f.querySelector(".gekozen")?.dataset.avatar || "🙂",
-      });
-    });
-    schermKiezen();
-  };
 }
 
 // ---------- vakken en spellen ----------
@@ -245,7 +187,6 @@ function schermMenu(kindId) {
   ).join("");
   toon(`
     <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
-    ${ingelogd?.rol === "kind" ? "" : '<button class="terug" id="terug">← Wie speelt er?</button>'}
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
     <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
     ${tweetalig("Wat wil je leren?", "¿Qué quieres aprender?")}
@@ -258,8 +199,6 @@ function schermMenu(kindId) {
       </button>
     </div>
   `);
-  const terugKnop = document.getElementById("terug");
-  if (terugKnop) terugKnop.onclick = schermKiezen;
   document.getElementById("album").onclick = () => schermAlbum(kindId);
   app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => schermVak(kindId, b.dataset.vak)));
 }
@@ -887,9 +826,11 @@ function naInloggen(ik) {
   ingelogd = ik;
   opslag.noemKinderen();
   const id = ik ? opslag.koppelGebruiker(ik) : null;
-  if (ik?.rol === "kind" && id) return schermMenu(id);
-  schermKiezen();
+  if (!id) return schermGeenInlog();
+  opslag.zetLaatsteKind(id);
+  schermMenu(id);
 }
 window.addEventListener("vdk-ingelogd", (e) => naInloggen(e.detail));
 if (window.vdkIk) naInloggen(window.vdkIk);
-else schermKiezen();
+else if (!navigator.onLine && opslag.laatsteKind()) schermMenu(opslag.laatsteKind()); // offline: laatste speler
+else schermGeenInlog(); // wordt vervangen zodra de inlog binnen is

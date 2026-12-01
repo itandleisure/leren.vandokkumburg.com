@@ -156,3 +156,4 @@ button:disabled { cursor: default; }
 .racebalk { height: 22px; background: rgba(255,255,255,.35); border-radius: 11px; overflow: hidden; margin-top: 1rem; }
 .racebalk > div { height: 100%; background: var(--geel); transition: width .9s linear; }
 .racebalk > div.bijna { background: var(--rood); }
+a.groot { display: inline-block; text-decoration: none; color: inherit; }

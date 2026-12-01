@@ -95,3 +95,12 @@ export function noemKinderen() {
   }
   if (anders) bewaar();
 }
+
+// Wie er het laatst ingelogd was op dit apparaat (voor als er even geen internet is).
+export function laatsteKind() {
+  return data.laatste && kind(data.laatste) ? data.laatste : null;
+}
+export function zetLaatsteKind(id) {
+  data.laatste = id;
+  bewaar();
+}
