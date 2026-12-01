@@ -1,6 +1,6 @@
 # Leren · Familie Van Dokkumburg
 
-Spelenderwijs leren lezen (en straks Spaans) voor de kinderen. Onderdeel van familie.fransvandokkumburg.com, naast Gezin en Games. Zie [docs/PLAN.md](docs/PLAN.md) voor het totaalplan.
+Spelenderwijs leren lezen (en straks Spaans) voor de kinderen. Onderdeel van familie.vandokkumburg.com, naast Gezin en Games. Zie [docs/PLAN.md](docs/PLAN.md) voor het totaalplan.
 
 ## Wat zit erin
 
