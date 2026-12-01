@@ -41,8 +41,11 @@ function melding(html, ms = 1800) {
 
 // ---------- scherm: wie speelt er? ----------
 function schermKiezen() {
+  const eigen = ingelogd && opslag.kinderen().find((k) => k.userId === ingelogd.id);
   const kaarten = opslag
     .kinderen()
+    .slice()
+    .sort((a, b) => (b === eigen) - (a === eigen))
     .map(
       (k) => `
       <button class="kindkaart" data-kind="${k.id}">
@@ -651,14 +654,13 @@ function verwerkReken(kindId, inEenKeer) {
 }
 
 // Ingelogd via familie.vandokkumburg.com: een kind gaat meteen naar zijn eigen profiel,
-// een ouder kiest zelf welk kind er speelt.
+// een ouder krijgt ook een eigen profiel (vooraan) en kiest zelf wie er speelt.
 let ingelogd = null;
 function naInloggen(ik) {
   ingelogd = ik;
-  if (ik?.rol === "kind") {
-    const id = opslag.koppelGebruiker(ik);
-    if (id) return schermMenu(id);
-  }
+  opslag.noemKinderen();
+  const id = ik ? opslag.koppelGebruiker(ik) : null;
+  if (ik?.rol === "kind" && id) return schermMenu(id);
   schermKiezen();
 }
 window.addEventListener("vdk-ingelogd", (e) => naInloggen(e.detail));

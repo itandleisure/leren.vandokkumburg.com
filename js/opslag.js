@@ -76,11 +76,22 @@ export function koppelGebruiker(ik) {
     if (std && !std.userId && ["Zoon", "Dochter"].includes(std.naam)) k = std;
   }
   if (!k) {
-    k = { id: "u-" + ik.id, naam: voornaam, leeftijd: 6, avatar: "🙂" };
+    const ouder = ik.rol === "ouder";
+    k = { id: "u-" + ik.id, naam: voornaam, leeftijd: ouder ? 14 : 6, avatar: ouder ? "😎" : "🙂" };
     data.kinderen.push(k);
   }
   k.userId = ik.id;
   k.naam = voornaam;
   bewaar();
   return k.id;
+}
+
+// De standaardprofielen heten nog Zoon en Dochter: geef ze de namen van de kinderen.
+export function noemKinderen() {
+  let anders = false;
+  for (const [id, oud, nieuw] of [["k1", "Zoon", "Sven"], ["k2", "Dochter", "Zoë"]]) {
+    const k = kind(id);
+    if (k && !k.userId && k.naam === oud) { k.naam = nieuw; anders = true; }
+  }
+  if (anders) bewaar();
 }
