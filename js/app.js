@@ -216,6 +216,13 @@ const VAKKEN = [
           kies: (kindId, nr) => opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: [] }),
         },
       },
+      {
+        id: "rekenrace",
+        titel: "Rekenrace",
+        icoon: "🏁",
+        sub: () => "Zo veel mogelijk sommen in 60 seconden",
+        start: (kindId) => rekenraceMenu(kindId),
+      },
     ],
   },
 ];
@@ -742,6 +749,135 @@ function verwerkReken(kindId, inEenKeer) {
     if (nr > oud) melding(`🚀 Niveau ${nr}: ${n.naam}<br><small>🇪🇸 ${n.es}</small>`, 2800);
   }
   opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: geschiedenis });
+}
+
+// ---------- Rekenrace: zo veel mogelijk sommen in 60 seconden ----------
+// Overgenomen uit Games. Drie goed op rij = dubbele punten. Record per soort som;
+// elke 5 punten levert een ster op voor het stickerboek.
+const RACE_SOORTEN = [
+  { id: "plus", nl: "Plus tot 20", es: "Sumas hasta 20" },
+  { id: "min", nl: "Min tot 20", es: "Restas hasta 20" },
+  { id: "keer", nl: "Tafels", es: "Tablas" },
+  { id: "mix", nl: "Mix tot 100", es: "Mezcla hasta 100" },
+];
+const RACE_TIJD = 60;
+let raceTimer = null;
+
+function piep(freq, duur = 0.08, vorm = "triangle", volume = 0.1) {
+  try {
+    piep.ctx = piep.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = piep.ctx.createOscillator(), g = piep.ctx.createGain();
+    o.type = vorm; o.frequency.value = freq; g.gain.value = volume;
+    o.connect(g); g.connect(piep.ctx.destination);
+    o.start(); o.stop(piep.ctx.currentTime + duur);
+  } catch (e) { /* geen geluid beschikbaar */ }
+}
+
+function raceSom(soort) {
+  const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const m = soort === "mix" ? ["plus", "min", "keer", "groot"][r(0, 3)] : soort;
+  let a, b, op, ans;
+  if (m === "plus") { a = r(1, 12); b = r(1, 20 - a); op = "+"; ans = a + b; }
+  else if (m === "min") { a = r(5, 20); b = r(1, a); op = "−"; ans = a - b; }
+  else if (m === "keer") { a = r(2, 10); b = r(1, 10); op = "×"; ans = a * b; }
+  else { a = r(10, 60); b = r(5, 40); if (Math.random() < 0.5) { op = "+"; ans = a + b; } else { if (b > a) [a, b] = [b, a]; op = "−"; ans = a - b; } }
+  const opties = new Set([ans]);
+  while (opties.size < 4) {
+    const d = ans + r(-6, 6) + (op === "×" && Math.random() < 0.4 ? (Math.random() < 0.5 ? a : -a) : 0);
+    if (d >= 0 && d !== ans) opties.add(d);
+  }
+  return { tekst: `${a} ${op} ${b}`, ans, opties: schud([...opties]) };
+}
+
+function rekenraceMenu(kindId) {
+  clearInterval(raceTimer);
+  const rec = opslag.voortgang(kindId).raceRecord || {};
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>🏁 Rekenrace</h1>
+    ${tweetalig("Kies je sommen. Drie goed op rij = dubbele punten!", "Elige tus cuentas. ¡Tres seguidas bien = puntos dobles!")}
+    <div class="spellen">
+      ${RACE_SOORTEN.map(
+        (s) => `<button class="spelkaart" data-soort="${s.id}">
+          <span class="titel">${s.nl}</span><span class="sub">🇪🇸 ${s.es}</span><span class="sub">🏆 record ${rec[s.id] || 0}</span>
+        </button>`
+      ).join("")}
+    </div>
+  `);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  app.querySelectorAll("[data-soort]").forEach((b) => (b.onclick = () => rekenraceStart(kindId, b.dataset.soort)));
+}
+
+function rekenraceStart(kindId, soort) {
+  let score = 0, reeks = 0, tijd = RACE_TIJD, bezig = false, q = raceSom(soort);
+  const stop = () => { clearInterval(raceTimer); rekenraceMenu(kindId); };
+
+  function teken(melding = "") {
+    toon(`
+      <div class="spelkop">
+        <button class="terug" id="terug">← Stoppen</button>
+        <div><span>Punten: ${score}</span></div>
+      </div>
+      <div class="racebalk"><div id="balk" style="width:${(tijd / RACE_TIJD) * 100}%"></div></div>
+      <div class="woordvak"><div class="woord som">${q.tekst} = ?</div></div>
+      <div class="opties vier">${q.opties.map((o) => `<button class="optie getal" data-v="${o}">${o}</button>`).join("")}</div>
+      <p class="opdracht">${melding || (reeks >= 3 ? `🔥 ${reeks} op rij! Dubbele punten · ¡Puntos dobles!` : "&nbsp;")}</p>
+    `);
+    document.getElementById("terug").onclick = stop;
+    app.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => antwoord(Number(b.dataset.v), b)));
+    kleurBalk();
+  }
+  function kleurBalk() {
+    const balk = document.getElementById("balk");
+    if (balk) { balk.style.width = (tijd / RACE_TIJD) * 100 + "%"; balk.classList.toggle("bijna", tijd <= 15); }
+  }
+  function antwoord(v, knop) {
+    if (bezig) return;
+    if (v === q.ans) {
+      reeks++;
+      score += reeks >= 3 ? 2 : 1;
+      piep(880);
+      q = raceSom(soort);
+      teken();
+    } else {
+      reeks = 0;
+      bezig = true;
+      piep(180, 0.25, "sawtooth", 0.12);
+      knop.classList.add("fout");
+      app.querySelectorAll("[data-v]").forEach((x) => { if (Number(x.dataset.v) === q.ans) x.classList.add("goed"); });
+      setTimeout(() => { bezig = false; q = raceSom(soort); teken(); }, 900);
+    }
+  }
+  function einde() {
+    clearInterval(raceTimer);
+    const v = opslag.voortgang(kindId);
+    const rec = { ...(v.raceRecord || {}) };
+    const nieuw = score > (rec[soort] || 0);
+    if (nieuw) rec[soort] = score;
+    opslag.wijzigVoortgang(kindId, { raceRecord: rec });
+    const sterren = Math.floor(score / 5);
+    for (let i = 0; i < sterren; i++) geefSter(kindId);
+    if (nieuw) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => piep(f, 0.15), i * 150));
+    toon(`
+      <h1>⏱️ Tijd is om!</h1>
+      ${esOnder("¡Se acabó el tiempo!")}
+      <p class="uitleg"><strong>${score}</strong> punten${sterren ? ` · +${sterren} ⭐` : ""}${nieuw ? "<br>🏆 Nieuw record! · ¡Nuevo récord!" : ""}</p>
+      <button class="groot" id="nog">Nog een keer</button>
+      <button class="link" id="ander">Andere sommen</button>
+    `);
+    document.getElementById("nog").onclick = () => rekenraceStart(kindId, soort);
+    document.getElementById("ander").onclick = () => rekenraceMenu(kindId);
+  }
+
+  teken();
+  [523, 659, 784].forEach((f, i) => setTimeout(() => piep(f, 0.12), i * 120));
+  clearInterval(raceTimer);
+  raceTimer = setInterval(() => {
+    tijd--;
+    kleurBalk();
+    if (tijd <= 10 && tijd > 0) piep(660, 0.05, "square", 0.06);
+    if (tijd <= 0) einde();
+  }, 1000);
 }
 
 // Ingelogd via familie.vandokkumburg.com: een kind gaat meteen naar zijn eigen profiel,

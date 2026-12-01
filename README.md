@@ -19,6 +19,7 @@ De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per
 - **Spaans → Sílabas** (Infantil): woord horen en de beginlettergreep kiezen (ma, pa, ca…)
 - **Spaans → Woordjes**: Spaans woord horen en het plaatje kiezen, daarna de Nederlandse vertaling
 - **Rekenen → Tellen** (groep 1-2 / Infantil): hoeveel zie je er? Tellen in beide talen
+- **Rekenen → Rekenrace** (uit Games): zo veel mogelijk sommen in 60 seconden, plus/min tot 20, tafels of mix tot 100. Drie goed op rij = dubbele punten, record per soort, elke 5 punten een ster
 - **Rekenen → Sommen**: 9 niveaus van plus tot 10 (groep 3 / 1º) tot deeltafels (groep 6 / 4º). Na elk antwoord uitleg in 🇳🇱 en 🇪🇸, voorgelezen in beide talen
 
 Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje terug bij 4 fout van de laatste 6. Ouders kunnen per spel via **⚙️ Niveau kiezen** zelf een niveau aanzetten. Sterren uit alle spellen tellen samen voor het stickerboek.

@@ -151,3 +151,8 @@ button:disabled { cursor: default; }
 .niveaukeuze { background: var(--kaart); border-radius: 1rem; padding: .8rem 1rem; text-align: left; display: flex; flex-direction: column; gap: .2rem; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
 .niveaukeuze span { color: #636e72; font-size: .95rem; }
 .niveaukeuze.gekozen { background: var(--geel); }
+
+/* rekenrace */
+.racebalk { height: 22px; background: rgba(255,255,255,.35); border-radius: 11px; overflow: hidden; margin-top: 1rem; }
+.racebalk > div { height: 100%; background: var(--geel); transition: width .9s linear; }
+.racebalk > div.bijna { background: var(--rood); }
