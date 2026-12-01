@@ -1,6 +1,6 @@
 import { NIVEAUS, STICKERS, STERREN_PER_STICKER } from "./woorden.js";
 import * as opslag from "./opslag.js";
-import { spreek, spreekReeks, kanSpreken } from "./spraak.js";
+import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { KLANKEN, KLANK_NIVEAUS } from "./klanken.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
 
@@ -458,7 +458,6 @@ function speelKlanken(kindId, recent = []) {
   const woord = willekeurig(woorden);
   const andere = schud(niv.letters.filter((l) => l !== letter)).slice(0, niv.keuzes - 1);
   const opties = schud([letter, ...andere]);
-  const vraagTekst = `${woord.w}. Met welke letter begint ${woord.w}?`;
 
   toon(`
     <div class="spelkop">
@@ -475,8 +474,10 @@ function speelKlanken(kindId, recent = []) {
     </div>
   `);
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
-  document.getElementById("luister").onclick = () => spreek(vraagTekst);
-  spreek(vraagTekst);
+  // Alleen het woord, even wachten, en nog een keer: "kat … kat".
+  const zegWoord = () => spreekTweeKeer(woord.w, 1500);
+  document.getElementById("luister").onclick = zegWoord;
+  zegWoord();
 
   let eersteKeer = true;
   app.querySelectorAll(".letter").forEach((b) => {
@@ -491,7 +492,7 @@ function speelKlanken(kindId, recent = []) {
         b.classList.add("fout");
         b.disabled = true;
         eersteKeer = false;
-        spreek(`Probeer nog eens. ${woord.w}`);
+        zegWoord();
       }
     };
   });
