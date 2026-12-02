@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 33;
+export const VERSIE = 34;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -326,7 +326,7 @@ function schermAlbum(kindId) {
       `${v.stickers.length} de ${album.stickers.length} conseguidas · faltan ${nog} ⭐ para la próxima`,
       "teller"
     )}
-    ${tweetalig(`Boek vol = ${BONUS_MINUTEN} minuten extra spelletjes!`, `Álbum lleno = ¡${BONUS_MINUTEN} minutos más de juegos!`, "teller")}
+    ${boekMinuten() ? tweetalig(`Boek vol = ${boekMinuten()} minuten extra spelletjes!`, `Álbum lleno = ¡${boekMinuten()} minutos más de juegos!`, "teller") : ""}
     <div class="album">${vakjes}</div>
     ${vol ? `<p class="teller">🏆 Al ${vol} ${vol === 1 ? "boek" : "boeken"} vol · ${vol} ${vol === 1 ? "álbum lleno" : "álbumes llenos"}</p>` : ""}
   `);
@@ -556,7 +556,7 @@ function geefSter(kindId) {
   // Boek vol: beloning en een nieuw boek
   const boek = (v.boek || 0) + 1;
   opslag.wijzigVoortgang(kindId, { stickers: [], boek, volleBoeken: (v.volleBoeken || 0) + 1 });
-  const bonus = mijnProfiel(kindId) ? speeltijd.bonus(BONUS_MINUTEN) : null;
+  const bonus = mijnProfiel(kindId) && boekMinuten() ? speeltijd.bonus(boekMinuten()) : null;
   feestVolBoek(album, nieuw, ALBUMS[boek % ALBUMS.length], bonus?.stand);
 }
 
@@ -568,17 +568,20 @@ function feestVolBoek(oud, laatste, nieuw, stand) {
       <div class="groot-icoon">🎉${laatste}🎉</div>
       <h2>Je stickerboek is vol!</h2>
       <p class="es">🇪🇸 ¡Tu álbum está lleno!</p>
-      <p class="bonus">🎮 +${BONUS_MINUTEN} minuten spelletjes</p>
-      <p class="es">🇪🇸 +${BONUS_MINUTEN} minutos de juegos</p>
+      ${boekMinuten() ? `<p class="bonus">🎮 +${boekMinuten()} minuten spelletjes</p>
+      <p class="es">🇪🇸 +${boekMinuten()} minutos de juegos</p>` : ""}
       ${stand?.beperkt ? `<p>Je hebt nu nog ${minuten(stand.tegoedSec)} speeltijd in Games.</p>` : ""}
       <p>Nieuw boek · Álbum nuevo: <strong>${nieuw.naam}</strong> ${nieuw.stickers.slice(0, 3).join("")}</p>
       <button class="groot" id="feestok">Hoera! · ¡Bien!</button>
     </div>`;
   document.body.appendChild(el);
   [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => piep(f, 0.18), i * 160));
-  spreek("¡Tu álbum está lleno! Quince minutos más de juegos.", "es-ES");
+  spreek(boekMinuten() ? `¡Tu álbum está lleno! ${boekMinuten()} minutos más de juegos.` : "¡Tu álbum está lleno!", "es-ES");
   el.querySelector("#feestok").onclick = () => el.remove();
 }
+
+// Minuten voor een vol stickerboek: per kind in te stellen in Beheer (familie), anders 15.
+const boekMinuten = () => speeltijd?.stand()?.boekMin ?? BONUS_MINUTEN;
 
 // ---------- speeltijd: goede antwoorden leveren extra gameminuten op ----------
 // Alleen voor een ingelogd kind dat op zijn eigen profiel speelt. Werkt ook offline.
@@ -608,7 +611,7 @@ const minuten = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60)
 function speeltijdRegel() {
   const s = speeltijd?.stand();
   if (!s || !s.beperkt) return '<p id="speeltijd" hidden></p>';
-  const nog = !s.minPerBeloning ? "Vol stickerboek = +15 min." : s.maxBereikt ? "Je hebt vandaag alle extra minuten verdiend." : `Nog ${s.nogGoed} goed voor +${s.minPerBeloning} min.`;
+  const nog = !s.minPerBeloning ? `Vol stickerboek = +${boekMinuten()} min.` : s.maxBereikt ? "Je hebt vandaag alle extra minuten verdiend." : `Nog ${s.nogGoed} goed voor +${s.minPerBeloning} min.`;
   return s.tegoedSec > 0
     ? `<p id="speeltijd" class="speeltijd">🎮 Nog <b>${minuten(s.tegoedSec)}</b> speeltijd · ${nog} <a href="https://familie.vandokkumburg.com/games/">Naar Games</a></p>`
     : `<p id="speeltijd" class="speeltijd op">🎮 Speeltijd op. ${nog}</p>`;
