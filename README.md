@@ -45,6 +45,8 @@ Eenmalig ingesteld:
 - DNS bij Zxcs: CNAME-record `leren` → `itandleisure.github.io.`
 
 ## Live zetten (familie)
+`sw.js` is een service worker zonder cache: elk bestand wordt bij de server nagevraagd, dus een nieuwe versie staat meteen op de tablet (geen 10 minuten browsercache).
+
 Hoog bij elke wijziging `VERSIE` bovenin `js/app.js` met 1 op; het nummer staat onderaan het beginscherm, zodat je ziet of je de nieuwste versie hebt.
 
 Een push hier stuurt via `.github/workflows/familie.yml` een seintje naar de familie-repo, die de site meteen opnieuw samenstelt (secret `FAMILIE_TOKEN`).

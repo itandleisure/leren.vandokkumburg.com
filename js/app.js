@@ -18,7 +18,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 28;
+export const VERSIE = 29;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -952,3 +952,14 @@ window.addEventListener("vdk-ingelogd", (e) => naInloggen(e.detail));
 if (window.vdkIk) naInloggen(window.vdkIk);
 else if (!navigator.onLine && opslag.laatsteKind()) schermMenu(opslag.laatsteKind()); // offline: laatste speler
 else schermGeenInlog(); // wordt vervangen zodra de inlog binnen is
+
+// Altijd de nieuwste versie: service worker zonder cache (sw.js). Komt er een nieuwe sw.js,
+// dan herlaadt de pagina één keer; bij terugkomen in de app wordt opnieuw gekeken.
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location.protocol === "https:") {
+  const had = !!navigator.serviceWorker.controller;
+  let herladen = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !herladen) { herladen = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
