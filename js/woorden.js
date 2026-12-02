@@ -196,6 +196,16 @@ export const NIVELES_ES = [
   },
 ];
 
-// Stickers die je verdient met sterren.
-export const STICKERS = ["🦄", "🐯", "🦖", "🐬", "🦊", "🐼", "🦁", "🐙", "🦜", "🐳", "🌈", "🏆", "🚒", "🛸", "🎸", "⚡"];
+// Stickerboeken: elk boek heeft 16 stickers. Elke 10 sterren = 1 sticker.
+// Vol boek = 15 minuten extra speeltijd in Games, en je krijgt het volgende boek.
+// Na het laatste boek begint de rij weer bij het eerste.
+export const ALBUMS = [
+  { naam: "Fantasie", es: "Fantasía", stickers: ["🦄", "🐯", "🦖", "🐬", "🦊", "🐼", "🦁", "🐙", "🦜", "🐳", "🌈", "🏆", "🚒", "🛸", "🎸", "⚡"] },
+  { naam: "Ruimte", es: "Espacio", stickers: ["🚀", "🌍", "🌙", "⭐", "☄️", "🪐", "👽", "🛰️", "🌞", "🔭", "👩‍🚀", "🌌", "🌠", "🛸", "🌕", "🤖"] },
+  { naam: "Zee", es: "Mar", stickers: ["🐠", "🐡", "🦈", "🐋", "🦀", "🦞", "🐚", "🪸", "🦭", "🐢", "🦑", "🐙", "⚓", "🏝️", "🌊", "🧜"] },
+  { naam: "Boerderij", es: "Granja", stickers: ["🐄", "🐖", "🐑", "🐓", "🐴", "🐐", "🦆", "🐇", "🚜", "🌽", "🥕", "🍎", "🐕", "🐈", "🌻", "🥚"] },
+  { naam: "Snoep", es: "Dulces", stickers: ["🍭", "🍬", "🍫", "🍩", "🧁", "🍪", "🍰", "🍦", "🍓", "🍒", "🍉", "🍿", "🥞", "🧃", "🎂", "🍡"] },
+  { naam: "Voertuigen", es: "Vehículos", stickers: ["🚗", "🚕", "🚓", "🚑", "🚒", "🚌", "🚜", "🏎️", "🚲", "🛴", "🚂", "✈️", "🚁", "⛵", "🚤", "🛻"] },
+];
 export const STERREN_PER_STICKER = 10;
+export const BONUS_MINUTEN = 15;

@@ -1,4 +1,4 @@
-import { NIVEAUS, NIVELES_ES, STICKERS, STERREN_PER_STICKER } from "./woorden.js";
+import { NIVEAUS, NIVELES_ES, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS, SILABA_NIVEAUS } from "./klanken.js";
@@ -195,7 +195,7 @@ function schermMenu(kindId) {
       <button class="spelkaart" id="album">
         <span class="icoon">🏅</span>
         <span class="titel">Stickerboek</span>
-        <span class="sub">${v.stickers.length} van ${STICKERS.length}</span>
+        <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
       </button>
     </div>
   `);
@@ -271,16 +271,26 @@ function schermNiveaus(kindId, vakId, spel) {
 }
 
 // ---------- scherm: stickerboek ----------
+const albumVan = (v) => ALBUMS[(v.boek || 0) % ALBUMS.length];
+
 function schermAlbum(kindId) {
   const v = opslag.voortgang(kindId);
-  const vakjes = STICKERS.map((s) => `<div class="vakje ${v.stickers.includes(s) ? "" : "leeg"}">${v.stickers.includes(s) ? s : "?"}</div>`).join("");
+  const album = albumVan(v);
+  const vakjes = album.stickers.map((s) => `<div class="vakje ${v.stickers.includes(s) ? "" : "leeg"}">${v.stickers.includes(s) ? s : "?"}</div>`).join("");
   const nog = STERREN_PER_STICKER - (v.sterren % STERREN_PER_STICKER);
+  const vol = v.volleBoeken || 0;
   toon(`
     <button class="terug" id="terug">← Terug</button>
-    <h1>Stickerboek</h1>
-    ${esOnder("Álbum de pegatinas")}
-    ${tweetalig(`Nog ${nog} ⭐ tot je volgende sticker`, `Faltan ${nog} ⭐ para tu próxima pegatina`, "teller")}
+    <h1>Stickerboek ${(v.boek || 0) + 1}: ${album.naam}</h1>
+    ${esOnder(`Álbum ${(v.boek || 0) + 1}: ${album.es}`)}
+    ${tweetalig(
+      `${v.stickers.length} van ${album.stickers.length} vrijgespeeld · nog ${nog} ⭐ tot je volgende sticker`,
+      `${v.stickers.length} de ${album.stickers.length} conseguidas · faltan ${nog} ⭐ para la próxima`,
+      "teller"
+    )}
+    ${tweetalig(`Boek vol = ${BONUS_MINUTEN} minuten extra spelletjes!`, `Álbum lleno = ¡${BONUS_MINUTEN} minutos más de juegos!`, "teller")}
     <div class="album">${vakjes}</div>
+    ${vol ? `<p class="teller">🏆 Al ${vol} ${vol === 1 ? "boek" : "boeken"} vol · ${vol} ${vol === 1 ? "álbum lleno" : "álbumes llenos"}</p>` : ""}
   `);
   document.getElementById("terug").onclick = () => schermMenu(kindId);
 }
@@ -442,18 +452,55 @@ function speelLezen(kindId, lijnId, recent = []) {
 }
 
 // Eén ster per goed antwoord (in één keer); elke 10 sterren een sticker.
+// Bij elke sticker zie je hoe ver je bent ("3 van 16"). Is het boek vol, dan krijg je
+// 15 minuten extra speeltijd in Games en begint er een nieuw boek.
 function geefSter(kindId) {
   const v = opslag.voortgang(kindId);
   const sterren = v.sterren + 1;
-  let stickers = v.stickers;
-  if (sterren % STERREN_PER_STICKER === 0) {
-    const nieuw = STICKERS.find((s) => !stickers.includes(s));
-    if (nieuw) {
-      stickers = [...stickers, nieuw];
-      melding(`<div class="groot-icoon">${nieuw}</div>Nieuwe sticker!`, 2500);
-    }
+  opslag.wijzigVoortgang(kindId, { sterren });
+  if (sterren % STERREN_PER_STICKER !== 0) return;
+
+  const album = albumVan(v);
+  const nieuw = album.stickers.find((s) => !v.stickers.includes(s));
+  if (!nieuw) return;
+  const stickers = [...v.stickers, nieuw];
+  const aantal = stickers.length, totaal = album.stickers.length;
+
+  if (aantal < totaal) {
+    opslag.wijzigVoortgang(kindId, { stickers });
+    melding(
+      `<div class="groot-icoon">${nieuw}</div>Nieuwe sticker!<br><strong>${aantal} van ${totaal}</strong> vrijgespeeld
+       <br><small>🇪🇸 ¡${aantal} de ${totaal} conseguidas!</small>`,
+      2800
+    );
+    return;
   }
-  opslag.wijzigVoortgang(kindId, { sterren, stickers });
+
+  // Boek vol: beloning en een nieuw boek
+  const boek = (v.boek || 0) + 1;
+  opslag.wijzigVoortgang(kindId, { stickers: [], boek, volleBoeken: (v.volleBoeken || 0) + 1 });
+  const totaalBonus = opslag.geefSpeeltijd(kindId, BONUS_MINUTEN, `Stickerboek ${album.naam} vol`);
+  feestVolBoek(album, nieuw, ALBUMS[boek % ALBUMS.length], totaalBonus);
+}
+
+function feestVolBoek(oud, laatste, nieuw, totaalBonus) {
+  const el = document.createElement("div");
+  el.className = "feest";
+  el.innerHTML = `
+    <div class="feestkaart">
+      <div class="groot-icoon">🎉${laatste}🎉</div>
+      <h2>Je stickerboek is vol!</h2>
+      <p class="es">🇪🇸 ¡Tu álbum está lleno!</p>
+      <p class="bonus">🎮 +${BONUS_MINUTEN} minuten spelletjes</p>
+      <p class="es">🇪🇸 +${BONUS_MINUTEN} minutos de juegos</p>
+      <p>Je hebt nu ${totaalBonus} minuten extra in Games.</p>
+      <p>Nieuw boek · Álbum nuevo: <strong>${nieuw.naam}</strong> ${nieuw.stickers.slice(0, 3).join("")}</p>
+      <button class="groot" id="feestok">Hoera! · ¡Bien!</button>
+    </div>`;
+  document.body.appendChild(el);
+  [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => piep(f, 0.18), i * 160));
+  spreekReeks([["Je stickerboek is vol! Je krijgt vijftien minuten extra spelletjes.", "nl-NL"], ["¡Tu álbum está lleno! Quince minutos más de juegos.", "es-ES"]]);
+  el.querySelector("#feestok").onclick = () => el.remove();
 }
 
 // Niveau omhoog na 15 vragen met 13 in één keer goed; terug bij 4 fout van de laatste 6.

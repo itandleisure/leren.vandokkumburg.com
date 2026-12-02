@@ -157,3 +157,10 @@ button:disabled { cursor: default; }
 .racebalk > div { height: 100%; background: var(--geel); transition: width .9s linear; }
 .racebalk > div.bijna { background: var(--rood); }
 a.groot { display: inline-block; text-decoration: none; color: inherit; }
+
+/* vol stickerboek */
+.feest { position: fixed; inset: 0; background: rgba(45,52,54,.55); display: grid; place-items: center; z-index: 20; padding: 1rem; }
+.feestkaart { background: var(--kaart); border-radius: var(--rand); padding: 1.5rem 2rem; max-width: 26rem; text-align: center; animation: hup .6s; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.feestkaart h2 { margin: .5rem 0 0; font-size: 1.8rem; }
+.feestkaart .es { color: #636e72; font-style: italic; margin: .2rem 0 .6rem; }
+.feestkaart .bonus { font-size: 1.6rem; font-weight: 800; color: var(--groen); margin: .8rem 0 0; }
