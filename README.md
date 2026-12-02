@@ -17,6 +17,7 @@ De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per
 - **Spaans → Leer la palabra**: 7 niveles van Infantil (ma-no) tot 4º (adivinanzas), zelfde opzet als Lees het woord
 - **Spaans → Sílabas** (Infantil): woord horen en de beginlettergreep kiezen (ma, pa, ca…)
 - **Spaans → Woordjes**: Spaans woord horen en het plaatje kiezen, daarna de Nederlandse vertaling
+- **✂️ Hakken en plakken** bij Lees het woord, Leer la palabra en Woordjes: het woord valt uiteen in klanken (m-aa-n), klankgroepen (ap-pel) of sílabas (Eu-ro-pa), wordt voorgelezen en schuift weer aan elkaar. Spaanse lettergrepen worden automatisch bepaald (`js/hakken.js`)
 - **Rekenen → Tellen** (groep 1-2 / Infantil): hoeveel zie je er? Tellen in beide talen
 - **Rekenen → Rekenrace** (uit Games): zo veel mogelijk sommen in 60 seconden, plus/min tot 20, tafels of mix tot 100. Drie goed op rij = dubbele punten, record per soort, elke 5 punten een ster
 - **Rekenen → Sommen**: 9 niveaus van plus tot 10 (groep 3 / 1º) tot deeltafels (groep 6 / 4º). Na elk antwoord uitleg in 🇳🇱 en 🇪🇸, voorgelezen in beide talen

@@ -1,6 +1,7 @@
 import { NIVEAUS, NIVELES_ES, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
+import { hakNL, silabasES } from "./hakken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS, SILABA_NIVEAUS } from "./klanken.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
 
@@ -304,7 +305,16 @@ function maakVraag(lijnId, nr, recent) {
   return { goed, opties: schud([goed, ...fout]) };
 }
 
-function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false }) {
+// Hakken in stukjes voor het woord dat gelezen moet worden.
+// soort "klank" = losse klanken (m-aa-n), "greep" = klankgroepen of sílabas (ap-pel, Eu-ro-pa).
+function hakDelen(lijnId, item, zin) {
+  if (zin) return null;
+  if (lijnId === "es") return { delen: silabasES(item.nl), soort: "greep" };
+  const delen = hakNL(item);
+  return { delen, soort: item.hak ? "greep" : "klank" };
+}
+
+function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false, hakken = null }) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
@@ -313,6 +323,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     <div class="woordvak">
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
+      ${hakken && hakken.delen.length > 1 ? `<button class="link hakknop" id="hakken">✂️ Hakken en plakken · Separar y juntar</button>` : ""}
     </div>
     ${zin ? tweetalig("Welk plaatje past bij de zin?", "¿Qué dibujo va con la frase?") : tweetalig("Welk plaatje hoort bij het woord?", "¿Qué dibujo va con la palabra?")}
     <div class="opties">
@@ -335,6 +346,9 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       nogEl.classList.add("verborgen");
     };
   }
+
+  const hakKnop = document.getElementById("hakken");
+  if (hakKnop) hakKnop.onclick = () => hakEnPlak(woordEl, vraag.goed.nl, hakken, taal);
 
   const luister = document.getElementById("luister");
   luister.onclick = () => spreek(vraag.goed.nl, taal);
@@ -363,6 +377,23 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       }
     };
   });
+}
+
+// Laat het woord in stukjes zien (hakken), lees de stukjes voor, en schuif ze daarna
+// weer aan elkaar (plakken) terwijl het hele woord klinkt. Tik op een stukje om het te horen.
+function hakEnPlak(woordEl, woord, hakken, taal) {
+  woordEl.classList.remove("weg", "geplakt");
+  woordEl.innerHTML = hakken.delen
+    .map((d) => (d === " " ? `<span class="hakspatie"></span>` : `<button class="hakstuk">${esc(d)}</button>`))
+    .join("");
+  woordEl.classList.add("gehakt");
+  woordEl.querySelectorAll(".hakstuk").forEach((b) => (b.onclick = () => spreek(b.textContent, taal)));
+  const stukken = hakken.delen.filter((d) => d !== " ");
+  // Lettergrepen klinken goed los; losse letters niet altijd, dus dan alleen het hele woord.
+  const reeks = hakken.soort === "greep" ? stukken.map((d) => [d, taal]) : [];
+  spreekReeks([...reeks, [woord, taal]]);
+  const wacht = hakken.soort === "greep" ? 900 * stukken.length + 300 : 1600;
+  setTimeout(() => woordEl.classList.add("geplakt"), wacht);
 }
 
 // ---------- instaptoets ----------
@@ -394,6 +425,7 @@ function toetsVraag(kindId, lijnId, t) {
   toonVraag({
     kop: `<span class="bolletjes">${bolletjes}</span>`,
     vraag,
+    hakken: hakDelen(lijnId, vraag.goed, !!niveauVan(lijnId, t.nr).zin),
     zin: !!niveauVan(lijnId, t.nr).zin,
     flits: false,
     taal: lijn.taal,
@@ -434,6 +466,7 @@ function speelLezen(kindId, lijnId, recent = []) {
     kop: `<span>${niv.groep} · ${niv.naam} · ⭐ ${v.sterren}</span>
           ${niv.zin ? "" : `<label class="flits"><input type="checkbox" id="flits" ${flits ? "checked" : ""}> ⚡ Flits</label>`}`,
     vraag,
+    hakken: hakDelen(lijnId, vraag.goed, !!niv.zin),
     zin: !!niv.zin,
     flits,
     taal: lijn.taal,
@@ -611,6 +644,7 @@ function speelSpaans(kindId, recent = []) {
   toonVraag({
     kop: `<span>🇪🇸 Spaans · ⭐ ${v.sterren}</span>`,
     vraag,
+    hakken: { delen: silabasES(goedItem.es), soort: "greep" },
     flits: false,
     taal: "es-ES",
     voorlezen: true,
@@ -631,7 +665,7 @@ function uitlegBlok(uitleg, beeld = "") {
       ${beeld ? `<div class="beeld">${beeld}</div>` : ""}
       <p>🇳🇱 ${uitleg.nl}</p>
       <p class="es">🇪🇸 ${uitleg.es}</p>
-      <button class="link luisteruitleg" id="luisteruitleg">🔊 Luister · Escucha</button>
+      <button class="link luisteruitleg" id="luisteruitleg">🔊 Escucha</button>
       <button class="groot" id="volgende">Volgende ▶</button>
     </div>`;
 }
@@ -639,7 +673,8 @@ function uitlegBlok(uitleg, beeld = "") {
 function toonUitleg(uitleg, beeld, volgende, voorlezen = true) {
   document.getElementById("uitleg").innerHTML = uitlegBlok(uitleg, beeld);
   document.getElementById("volgende").onclick = volgende;
-  const lees = () => spreekReeks([[uitleg.nl, "nl-NL"], [uitleg.es, "es-ES"]]);
+  // Bij rekenen wordt alleen het Spaans voorgelezen; het Nederlands staat er als tekst.
+  const lees = () => spreek(uitleg.es, "es-ES");
   document.getElementById("luisteruitleg").onclick = lees;
   if (voorlezen) lees();
 }
@@ -660,7 +695,7 @@ function speelTellen(kindId) {
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
   const vraagNl = `Hoeveel ${q.ding.nl} zie je?`;
   const vraagEs = `¿${q.ding.m ? "Cuántos" : "Cuántas"} ${q.ding.es} ves?`;
-  spreekReeks([[vraagNl, "nl-NL"], [vraagEs, "es-ES"]]);
+  spreek(vraagEs, "es-ES");
   let eersteKeer = true;
   app.querySelectorAll(".getal").forEach((b) => {
     b.onclick = () => {
@@ -673,7 +708,7 @@ function speelTellen(kindId) {
         b.classList.add("fout");
         b.disabled = true;
         eersteKeer = false;
-        spreekReeks([["Tel nog eens goed", "nl-NL"], ["Cuenta otra vez", "es-ES"]]);
+        spreek("Cuenta otra vez", "es-ES");
       }
     };
   });

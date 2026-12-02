@@ -164,3 +164,11 @@ a.groot { display: inline-block; text-decoration: none; color: inherit; }
 .feestkaart h2 { margin: .5rem 0 0; font-size: 1.8rem; }
 .feestkaart .es { color: #636e72; font-style: italic; margin: .2rem 0 .6rem; }
 .feestkaart .bonus { font-size: 1.6rem; font-weight: 800; color: var(--groen); margin: .8rem 0 0; }
+
+/* hakken en plakken */
+.hakknop { display: block; margin: .4rem auto 0; color: var(--paars); }
+.woord.gehakt { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; transition: gap .6s ease; }
+.woord.gehakt.geplakt { gap: 0; }
+.hakstuk { font: inherit; font-weight: 800; color: inherit; background: var(--paars-licht); border-radius: .6rem; padding: 0 .3rem; transition: background .6s, padding .6s, border-radius .6s; }
+.woord.geplakt .hakstuk { background: transparent; padding: 0; border-radius: 0; }
+.hakspatie { width: .6em; }
