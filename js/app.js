@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 35;
+export const VERSIE = 36;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -242,9 +242,10 @@ function schermMenu(kindId) {
         <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
       </button>
     </div>
-    <p class="versie">Leren · versie ${VERSIE}</p>
+    <p class="versie">Leren · versie ${VERSIE} · <button class="link" id="updates">Zoek naar updates</button></p>
   `);
   document.getElementById("album").onclick = () => schermAlbum(kindId);
+  document.getElementById("updates").onclick = (e) => zoekUpdates(e.target);
   app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => schermVak(kindId, b.dataset.vak)));
 }
 
@@ -1051,4 +1052,41 @@ if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   }).catch(() => {});
+}
+
+// ---------- updates ----------
+// "Zoek naar updates": service worker bijwerken, oude caches weg, pagina opnieuw laden.
+async function zoekUpdates(knop) {
+  if (knop) { knop.disabled = true; knop.textContent = "Even kijken…"; }
+  const nieuwste = await laatsteVersie();
+  if (knop && nieuwste && nieuwste <= VERSIE) { knop.textContent = "Je hebt de nieuwste versie ✓"; setTimeout(() => { knop.disabled = false; knop.textContent = "Zoek naar updates"; }, 2500); return; }
+  herlaadNieuw();
+}
+async function herlaadNieuw() {
+  try {
+    const regs = (await navigator.serviceWorker?.getRegistrations()) || [];
+    await Promise.all(regs.map((r) => r.update().catch(() => {})));
+    if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+  } catch {}
+  location.reload();
+}
+// Versienummer van de server (staat in js/app.js), zonder browsercache.
+async function laatsteVersie() {
+  try {
+    const t = await (await fetch(`js/app.js?v=${Date.now()}`, { cache: "no-store" })).text();
+    return Number((t.match(/export const VERSIE = (\d+);/) || [])[1]) || null;
+  } catch { return null; }
+}
+// Bij terugkomen in de app (of een tabblad dat lang openstaat): is er een nieuwere versie, dan één keer herladen.
+if (typeof document !== "undefined" && location.protocol === "https:") {
+  const kijk = async () => {
+    if (document.visibilityState !== "visible") return;
+    const n = await laatsteVersie();
+    if (n && n > VERSIE && sessionStorage.getItem("leren.herladenNaar") !== String(n)) {
+      sessionStorage.setItem("leren.herladenNaar", String(n));
+      herlaadNieuw();
+    }
+  };
+  document.addEventListener("visibilitychange", kijk);
+  setTimeout(kijk, 3000);
 }
