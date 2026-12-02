@@ -1,8 +1,9 @@
-import { NIVEAUS, NIVELES_ES, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
+import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
-import { KLANKEN, KLANK_NIVEAUS, SILABAS, SILABA_NIVEAUS } from "./klanken.js";
+import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS } from "./klanken.js";
+import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
 
 const app = document.getElementById("app");
@@ -18,12 +19,40 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 29;
+export const VERSIE = 30;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // ---------- leerlijnen voor lezen ----------
 // Nederlands volgt de groepen, Spaans de cursos (zie docs/LEERLIJN.md).
+// Spaans: de niveaus en sílabas worden aangevuld uit de grote woordenbank (es-woorden.js).
+const NIVELES_ES = bouwNivelesES(NIVELES_BASIS);
+const SILABAS = bouwSilabas(SILABAS_BASIS);
+const SILABA_NIVEAUS = [
+  SILABA_BASIS[0],
+  { ...SILABA_BASIS[1], letters: Object.keys(SILABAS).filter((s) => SILABAS[s].length >= 4 || SILABA_BASIS[1].letters.includes(s)) },
+  { nr: 3, naam: "Muchas sílabas", keuzes: 4, letters: Object.keys(SILABAS).filter((s) => SILABAS[s].length >= 3) },
+];
+
+// Spaanse woorden die dit kind kort geleden zag, over alle spellen heen, zodat ze niet steeds terugkomen.
+const RECENT_ES_MAX = 150;
+const recentSleutel = (kindId) => `leren.recentES.${kindId}`;
+function recentES(kindId) {
+  try { return JSON.parse(localStorage.getItem(recentSleutel(kindId))) || []; } catch { return []; }
+}
+function zagES(kindId, woord) {
+  const lijst = recentES(kindId).filter((w) => w !== woord);
+  lijst.push(woord);
+  try { localStorage.setItem(recentSleutel(kindId), JSON.stringify(lijst.slice(-RECENT_ES_MAX))); } catch {}
+}
+// Kies uit `items` iets wat niet recent was; lukt dat niet, dan het langst geleden geziene.
+function kiesVers(items, sleutel, recent) {
+  const r = new Map(recent.map((w, i) => [w, i]));
+  const vers = items.filter((i) => !r.has(sleutel(i)));
+  if (vers.length) return willekeurig(vers);
+  return [...items].sort((a, b) => r.get(sleutel(a)) - r.get(sleutel(b)))[0];
+}
+
 const LIJNEN = {
   nl: { id: "nl", niveaus: NIVEAUS, taal: "nl-NL" },
   es: { id: "es", niveaus: NIVELES_ES, taal: "es-ES" },
@@ -301,10 +330,16 @@ function schermAlbum(kindId) {
 }
 
 // ---------- een vraag: woord + drie plaatjes ----------
-function maakVraag(lijnId, nr, recent) {
+function maakVraag(lijnId, nr, recent, kindId = null) {
   const items = niveauVan(lijnId, nr).items;
-  const kandidaten = items.filter((i) => !recent.includes(i.nl));
-  const goed = willekeurig(kandidaten.length ? kandidaten : items);
+  let goed;
+  if (lijnId === "es" && kindId) {
+    goed = kiesVers(items, (i) => i.nl, [...recentES(kindId), ...recent]);
+    zagES(kindId, goed.nl);
+  } else {
+    const kandidaten = items.filter((i) => !recent.includes(i.nl));
+    goed = willekeurig(kandidaten.length ? kandidaten : items);
+  }
   const fout = schud(items.filter((i) => i.plaatje !== goed.plaatje)).slice(0, 2);
   return { goed, opties: schud([goed, ...fout]) };
 }
@@ -465,7 +500,7 @@ function speelLezen(kindId, lijnId, recent = []) {
   const stand = leesStand(kindId, lijnId);
   const niv = niveauVan(lijnId, stand.niveau);
   const flits = !!v.flits && !niv.zin;
-  const vraag = maakVraag(lijnId, stand.niveau, recent);
+  const vraag = maakVraag(lijnId, stand.niveau, recent, kindId);
   toonVraag({
     kop: `<span>${niv.groep} · ${niv.naam} · ⭐ ${v.sterren}</span>
           ${niv.zin ? "" : `<label class="flits"><input type="checkbox" id="flits" ${flits ? "checked" : ""}> ⚡ Flits</label>`}`,
@@ -575,7 +610,11 @@ function speelKlanken(kindId, soortId, recent = []) {
   const niv = soort.niveaus.find((n) => n.nr === nr);
 
   const letter = willekeurig(niv.letters.filter((l) => !recent.slice(-2).includes(l)));
-  const woord = willekeurig(soort.data[letter]);
+  let woord;
+  if (soortId === "es") {
+    woord = kiesVers(soort.data[letter], (x) => x.w, recentES(kindId));
+    zagES(kindId, woord.w);
+  } else woord = willekeurig(soort.data[letter]);
   const andere = schud(niv.letters.filter((l) => l !== letter)).slice(0, niv.keuzes - 1);
   const opties = schud([letter, ...andere]);
 
@@ -635,12 +674,12 @@ function verwerkKlank(kindId, soort, inEenKeer) {
 // ---------- Spaans: woordjes ----------
 // Het Spaanse woord staat in beeld en wordt voorgelezen; kies het plaatje.
 // Gebruikt de Spaanse vertalingen bij de Nederlandse woorden in woorden.js.
-const SPAANSE_WOORDEN = NIVEAUS.flatMap((n) => n.items).filter((i) => i.es);
+const SPAANSE_WOORDEN = ES_WOORDEN; // ca. 500 woorden in 14 thema's
 
 function speelSpaans(kindId, recent = []) {
   const v = opslag.voortgang(kindId);
-  const kandidaten = SPAANSE_WOORDEN.filter((i) => !recent.includes(i.es));
-  const goedItem = willekeurig(kandidaten);
+  const goedItem = kiesVers(SPAANSE_WOORDEN, (i) => i.es, [...recentES(kindId), ...recent]);
+  zagES(kindId, goedItem.es);
   const fout = schud(SPAANSE_WOORDEN.filter((i) => i.plaatje !== goedItem.plaatje && i.es !== goedItem.es)).slice(0, 2);
   const naarVraag = (i) => ({ nl: i.es, plaatje: i.plaatje });
   const goed = naarVraag(goedItem);
