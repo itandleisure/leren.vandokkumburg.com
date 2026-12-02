@@ -181,3 +181,6 @@ a.groot { display: inline-block; text-decoration: none; color: inherit; }
 .alletafels { width: 100%; }
 
 .versie { text-align: center; font-size: .8rem; opacity: .55; margin-top: 1.5rem; }
+.speeltijd { background: rgba(255,255,255,.95); color: #2d2a4a; border-radius: 16px; padding: 10px 16px; font-size: 1.1rem; margin: 4px 0 12px; }
+.speeltijd.op { background: #ffe9a8; }
+.speeltijd a { color: #6c5ce7; font-weight: 700; margin-left: 6px; }

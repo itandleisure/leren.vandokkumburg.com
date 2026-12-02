@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 31;
+export const VERSIE = 32;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -225,6 +225,7 @@ function schermMenu(kindId) {
     <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
     <p class="teller">⭐ ${sterTeller(v)} in dit stickerboek · ${v.stickers.length} stickers</p>
+    ${mijnProfiel(kindId) ? speeltijdRegel() : ""}
     ${tweetalig("Wat wil je leren?", "¿Qué quieres aprender?")}
     <div class="spellen">
       ${kaarten}
@@ -533,6 +534,7 @@ function geefSter(kindId) {
   const v = opslag.voortgang(kindId);
   const sterren = v.sterren + 1;
   opslag.wijzigVoortgang(kindId, { sterren });
+  speeltijdGoed(kindId, sterren % STERREN_PER_STICKER === 0);
   if (sterren % STERREN_PER_STICKER !== 0) return;
 
   const album = albumVan(v);
@@ -554,11 +556,11 @@ function geefSter(kindId) {
   // Boek vol: beloning en een nieuw boek
   const boek = (v.boek || 0) + 1;
   opslag.wijzigVoortgang(kindId, { stickers: [], boek, volleBoeken: (v.volleBoeken || 0) + 1 });
-  const totaalBonus = opslag.geefSpeeltijd(kindId, BONUS_MINUTEN, `Stickerboek ${album.naam} vol`);
-  feestVolBoek(album, nieuw, ALBUMS[boek % ALBUMS.length], totaalBonus);
+  const bonus = mijnProfiel(kindId) ? speeltijd.bonus(BONUS_MINUTEN) : null;
+  feestVolBoek(album, nieuw, ALBUMS[boek % ALBUMS.length], bonus?.stand);
 }
 
-function feestVolBoek(oud, laatste, nieuw, totaalBonus) {
+function feestVolBoek(oud, laatste, nieuw, stand) {
   const el = document.createElement("div");
   el.className = "feest";
   el.innerHTML = `
@@ -568,7 +570,7 @@ function feestVolBoek(oud, laatste, nieuw, totaalBonus) {
       <p class="es">🇪🇸 ¡Tu álbum está lleno!</p>
       <p class="bonus">🎮 +${BONUS_MINUTEN} minuten spelletjes</p>
       <p class="es">🇪🇸 +${BONUS_MINUTEN} minutos de juegos</p>
-      <p>Je hebt nu ${totaalBonus} minuten extra in Games.</p>
+      ${stand?.beperkt ? `<p>Je hebt nu nog ${minuten(stand.tegoedSec)} speeltijd in Games.</p>` : ""}
       <p>Nieuw boek · Álbum nuevo: <strong>${nieuw.naam}</strong> ${nieuw.stickers.slice(0, 3).join("")}</p>
       <button class="groot" id="feestok">Hoera! · ¡Bien!</button>
     </div>`;
@@ -576,6 +578,40 @@ function feestVolBoek(oud, laatste, nieuw, totaalBonus) {
   [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => piep(f, 0.18), i * 160));
   spreek("¡Tu álbum está lleno! Quince minutos más de juegos.", "es-ES");
   el.querySelector("#feestok").onclick = () => el.remove();
+}
+
+// ---------- speeltijd: goede antwoorden leveren extra gameminuten op ----------
+// Alleen voor een ingelogd kind dat op zijn eigen profiel speelt. Werkt ook offline.
+let speeltijd = null;
+async function startSpeeltijd() {
+  if (ingelogd?.rol !== "kind" || speeltijd) return;
+  try {
+    const m = await import("https://familie.vandokkumburg.com/speeltijd.js");
+    speeltijd = await m.speeltijd();
+    if (speeltijd) speeltijd.op(() => { const el = document.getElementById("speeltijd"); if (el) el.outerHTML = speeltijdRegel(); });
+  } catch (e) {
+    console.warn("Speeltijd niet beschikbaar", e);
+  }
+}
+const mijnProfiel = (kindId) => speeltijd && ingelogd && opslag.kind(kindId)?.userId === ingelogd.id;
+function speeltijdGoed(kindId, ookSticker) {
+  if (!mijnProfiel(kindId)) return;
+  const r = speeltijd.goed();
+  if (!r.beloondMin) return;
+  const tekst = r.wasOp ? "Je mag weer gamen!" : `${r.beloondMin} minuten extra speeltijd!`;
+  setTimeout(() => {
+    melding(`<div class="groot-icoon">🎮</div>+${r.beloondMin} minuten speeltijd!<br>${r.wasOp ? "Je mag weer gamen!" : "Goed gedaan!"}`, 3500);
+    spreek(tekst);
+  }, ookSticker ? 2600 : 900);
+}
+const minuten = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : `${sec / 60} min`);
+function speeltijdRegel() {
+  const s = speeltijd?.stand();
+  if (!s || !s.beperkt) return '<p id="speeltijd" hidden></p>';
+  const nog = s.maxBereikt ? "Je hebt vandaag alle extra minuten verdiend." : `Nog ${s.nogGoed} goed voor +${s.minPerBeloning} min.`;
+  return s.tegoedSec > 0
+    ? `<p id="speeltijd" class="speeltijd">🎮 Nog <b>${minuten(s.tegoedSec)}</b> speeltijd · ${nog} <a href="https://familie.vandokkumburg.com/games/">Naar Games</a></p>`
+    : `<p id="speeltijd" class="speeltijd op">🎮 Speeltijd op. ${nog}</p>`;
 }
 
 // Niveau omhoog na 15 vragen met 13 in één keer goed; terug bij 4 fout van de laatste 6.
@@ -982,10 +1018,11 @@ function rekenraceStart(kindId, soort) {
 // Ingelogd via familie.vandokkumburg.com: een kind gaat meteen naar zijn eigen profiel,
 // een ouder krijgt ook een eigen profiel (vooraan) en kiest zelf wie er speelt.
 let ingelogd = null;
-function naInloggen(ik) {
+async function naInloggen(ik) {
   ingelogd = ik;
   opslag.noemKinderen();
   const id = ik ? opslag.koppelGebruiker(ik) : null;
+  await startSpeeltijd();
   if (!id) return schermGeenInlog();
   opslag.zetLaatsteKind(id);
   schermMenu(id);
