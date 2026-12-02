@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 32;
+export const VERSIE = 33;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -608,7 +608,7 @@ const minuten = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60)
 function speeltijdRegel() {
   const s = speeltijd?.stand();
   if (!s || !s.beperkt) return '<p id="speeltijd" hidden></p>';
-  const nog = s.maxBereikt ? "Je hebt vandaag alle extra minuten verdiend." : `Nog ${s.nogGoed} goed voor +${s.minPerBeloning} min.`;
+  const nog = !s.minPerBeloning ? "Vol stickerboek = +15 min." : s.maxBereikt ? "Je hebt vandaag alle extra minuten verdiend." : `Nog ${s.nogGoed} goed voor +${s.minPerBeloning} min.`;
   return s.tegoedSec > 0
     ? `<p id="speeltijd" class="speeltijd">🎮 Nog <b>${minuten(s.tegoedSec)}</b> speeltijd · ${nog} <a href="https://familie.vandokkumburg.com/games/">Naar Games</a></p>`
     : `<p id="speeltijd" class="speeltijd op">🎮 Speeltijd op. ${nog}</p>`;
