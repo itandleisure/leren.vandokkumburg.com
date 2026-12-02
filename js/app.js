@@ -532,7 +532,7 @@ function feestVolBoek(oud, laatste, nieuw, totaalBonus) {
     </div>`;
   document.body.appendChild(el);
   [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => piep(f, 0.18), i * 160));
-  spreekReeks([["Je stickerboek is vol! Je krijgt vijftien minuten extra spelletjes.", "nl-NL"], ["¡Tu álbum está lleno! Quince minutos más de juegos.", "es-ES"]]);
+  spreek("¡Tu álbum está lleno! Quince minutos más de juegos.", "es-ES");
   el.querySelector("#feestok").onclick = () => el.remove();
 }
 
@@ -652,7 +652,7 @@ function speelSpaans(kindId, recent = []) {
     onAntwoord: (inEenKeer) => {
       if (inEenKeer) geefSter(kindId);
       melding(`${goedItem.plaatje} ${esc(goedItem.es)} = ${esc(goedItem.nl)}`, 1500);
-      spreekReeks([[goedItem.es, "es-ES"], [goedItem.nl, "nl-NL"]]);
+      spreek(goedItem.es, "es-ES");
       setTimeout(() => speelSpaans(kindId, [...recent, goedItem.es].slice(-8)), 1700);
     },
   });
