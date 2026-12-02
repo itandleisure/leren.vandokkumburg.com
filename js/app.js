@@ -19,7 +19,10 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 30;
+export const VERSIE = 31;
+
+// Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
+const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -221,7 +224,7 @@ function schermMenu(kindId) {
   toon(`
     <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
-    <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
+    <p class="teller">⭐ ${sterTeller(v)} in dit stickerboek · ${v.stickers.length} stickers</p>
     ${tweetalig("Wat wil je leren?", "¿Qué quieres aprender?")}
     <div class="spellen">
       ${kaarten}
@@ -248,7 +251,7 @@ function schermVak(kindId, vakId) {
   toon(`
     <button class="terug" id="terug">← Vakken</button>
     <h1>${vak.icoon} ${vak.titel}</h1>
-    <p class="teller">⭐ ${v.sterren} sterren</p>
+    <p class="teller">⭐ ${sterTeller(v)} in dit stickerboek</p>
     <div class="spellen">
       ${spellen
         .map(
@@ -502,7 +505,7 @@ function speelLezen(kindId, lijnId, recent = []) {
   const flits = !!v.flits && !niv.zin;
   const vraag = maakVraag(lijnId, stand.niveau, recent, kindId);
   toonVraag({
-    kop: `<span>${niv.groep} · ${niv.naam} · ⭐ ${v.sterren}</span>
+    kop: `<span>${niv.groep} · ${niv.naam} · ⭐ ${sterTeller(v)}</span>
           ${niv.zin ? "" : `<label class="flits"><input type="checkbox" id="flits" ${flits ? "checked" : ""}> ⚡ Flits</label>`}`,
     vraag,
     hakken: hakDelen(lijnId, vraag.goed, !!niv.zin),
@@ -621,7 +624,7 @@ function speelKlanken(kindId, soortId, recent = []) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
-      <div><span>⭐ ${v.sterren}</span></div>
+      <div><span>⭐ ${sterTeller(v)}</span></div>
     </div>
     <button class="woordvak klankplaatje" id="luister" aria-label="Luister nog eens">
       <span class="plaatje">${woord.p}</span>
@@ -685,7 +688,7 @@ function speelSpaans(kindId, recent = []) {
   const goed = naarVraag(goedItem);
   const vraag = { goed, opties: schud([goed, ...fout.map(naarVraag)]) };
   toonVraag({
-    kop: `<span>🇪🇸 Spaans · ⭐ ${v.sterren}</span>`,
+    kop: `<span>🇪🇸 Spaans · ⭐ ${sterTeller(v)}</span>`,
     vraag,
     hakken: { delen: silabasES(goedItem.es), soort: "greep" },
     flits: false,
@@ -728,7 +731,7 @@ function speelTellen(kindId) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
-      <div><span>⭐ ${v.sterren}</span></div>
+      <div><span>⭐ ${sterTeller(v)}</span></div>
     </div>
     <div class="woordvak telvak">${Array(q.n).fill(`<span>${q.ding.p}</span>`).join("")}</div>
     ${tweetalig(`Hoeveel ${q.ding.nl} zie je?`, `¿${q.ding.m ? "Cuántos" : "Cuántas"} ${q.ding.es} ves?`)}
@@ -769,7 +772,7 @@ function speelSommen(kindId) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
-      <div><span>${niv.groep} · ${niv.curso} · ⭐ ${v.sterren}</span></div>
+      <div><span>${niv.groep} · ${niv.curso} · ⭐ ${sterTeller(v)}</span></div>
     </div>
     <div class="woordvak"><div class="woord som">${q.som} = ?</div></div>
     ${tweetalig("Reken uit en tik op het goede antwoord.", "Calcula y toca la respuesta correcta.")}
