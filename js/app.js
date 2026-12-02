@@ -2,6 +2,7 @@ import { NIVEAUS, NIVELES_ES, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from 
 import * as opslag from "./opslag.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
+import { kanLuisteren, luister as luisterNaar } from "./inspreken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS, SILABA_NIVEAUS } from "./klanken.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
 
@@ -314,7 +315,7 @@ function hakDelen(lijnId, item, zin) {
   return { delen, soort: item.hak ? "greep" : "klank" };
 }
 
-function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false, hakken = null }) {
+function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false, hakken = null, onGezegd = null }) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
@@ -324,6 +325,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
       ${hakken && hakken.delen.length > 1 ? `<button class="link hakknop" id="hakken">✂️ Hakken en plakken · Separar y juntar</button>` : ""}
+      ${onGezegd && kanLuisteren() ? `<button class="link zegknop" id="zeg">🎤 ${zin ? "Lees de zin hardop" : "Zeg het woord"} · ${zin ? "Lee la frase en voz alta" : "Di la palabra"}</button><div class="zeguitslag" id="zeguitslag"></div>` : ""}
     </div>
     ${zin ? tweetalig("Welk plaatje past bij de zin?", "¿Qué dibujo va con la frase?") : tweetalig("Welk plaatje hoort bij het woord?", "¿Qué dibujo va con la palabra?")}
     <div class="opties">
@@ -344,6 +346,36 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     nogEl.onclick = () => {
       woordEl.classList.remove("weg");
       nogEl.classList.add("verborgen");
+    };
+  }
+
+  // Proef: hardop lezen, de tablet luistert mee.
+  const zegKnop = document.getElementById("zeg");
+  if (zegKnop) {
+    let alGezegd = false;
+    const uitslag = document.getElementById("zeguitslag");
+    zegKnop.onclick = async () => {
+      if (kanSpreken()) speechSynthesis.cancel();
+      zegKnop.disabled = true;
+      uitslag.className = "zeguitslag luistert";
+      uitslag.textContent = taal.startsWith("es") ? "👂 Te escucho…" : "👂 Ik luister…";
+      const r = await luisterNaar(vraag.goed.nl, taal);
+      zegKnop.disabled = false;
+      if (r.gelukt) {
+        uitslag.className = "zeguitslag goed";
+        uitslag.innerHTML = `✅ Goed gezegd! · ¡Muy bien dicho!`;
+        piep(880); setTimeout(() => piep(1175), 120);
+        if (!alGezegd) { alGezegd = true; onGezegd(); }
+      } else if (r.gehoord) {
+        uitslag.className = "zeguitslag fout";
+        uitslag.innerHTML = `Ik hoorde: <em>"${esc(r.gehoord)}"</em><br>Probeer nog een keer · Inténtalo otra vez 🎤`;
+      } else {
+        uitslag.className = "zeguitslag fout";
+        uitslag.textContent =
+          r.fout === "not-allowed" || r.fout === "service-not-allowed"
+            ? "De microfoon mag nog niet. Sta de microfoon toe in de browser."
+            : "Ik hoorde niets. Tik nog een keer en praat duidelijk · No te he oído.";
+      }
     };
   }
 
@@ -467,6 +499,7 @@ function speelLezen(kindId, lijnId, recent = []) {
           ${niv.zin ? "" : `<label class="flits"><input type="checkbox" id="flits" ${flits ? "checked" : ""}> ⚡ Flits</label>`}`,
     vraag,
     hakken: hakDelen(lijnId, vraag.goed, !!niv.zin),
+    onGezegd: () => geefSter(kindId),
     zin: !!niv.zin,
     flits,
     taal: lijn.taal,
@@ -645,6 +678,7 @@ function speelSpaans(kindId, recent = []) {
     kop: `<span>🇪🇸 Spaans · ⭐ ${v.sterren}</span>`,
     vraag,
     hakken: { delen: silabasES(goedItem.es), soort: "greep" },
+    onGezegd: () => geefSter(kindId),
     flits: false,
     taal: "es-ES",
     voorlezen: true,
@@ -794,17 +828,25 @@ function piep(freq, duur = 0.08, vorm = "triangle", volume = 0.1) {
   } catch (e) { /* geen geluid beschikbaar */ }
 }
 
-function raceSom(soort) {
+// Eén tafel oefenen: soort "tafel-3" geeft 0×3, 1×3 ... 10×3.
+const tafelVan = (soort) => { const t = /^tafel-(\d+)$/.exec(soort); return t ? Number(t[1]) : null; };
+
+function raceSom(soort, vorige = "") {
   const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const m = soort === "mix" ? ["plus", "min", "keer", "groot"][r(0, 3)] : soort;
+  const tafel = tafelVan(m);
   let a, b, op, ans;
-  if (m === "plus") { a = r(1, 12); b = r(1, 20 - a); op = "+"; ans = a + b; }
+  if (tafel !== null) {
+    do { a = r(0, 10); } while (`${a} × ${tafel}` === vorige);
+    b = tafel; op = "×"; ans = a * b;
+  } else if (m === "plus") { a = r(1, 12); b = r(1, 20 - a); op = "+"; ans = a + b; }
   else if (m === "min") { a = r(5, 20); b = r(1, a); op = "−"; ans = a - b; }
   else if (m === "keer") { a = r(2, 10); b = r(1, 10); op = "×"; ans = a * b; }
   else { a = r(10, 60); b = r(5, 40); if (Math.random() < 0.5) { op = "+"; ans = a + b; } else { if (b > a) [a, b] = [b, a]; op = "−"; ans = a - b; } }
   const opties = new Set([ans]);
   while (opties.size < 4) {
-    const d = ans + r(-6, 6) + (op === "×" && Math.random() < 0.4 ? (Math.random() < 0.5 ? a : -a) : 0);
+    const stap = op === "×" ? (tafel !== null ? b : a) : 0;
+    const d = ans + r(-6, 6) + (stap && Math.random() < 0.4 ? (Math.random() < 0.5 ? stap : -stap) : 0);
     if (d >= 0 && d !== ans) opties.add(d);
   }
   return { tekst: `${a} ${op} ${b}`, ans, opties: schud([...opties]) };
@@ -826,12 +868,36 @@ function rekenraceMenu(kindId) {
     </div>
   `);
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
-  app.querySelectorAll("[data-soort]").forEach((b) => (b.onclick = () => rekenraceStart(kindId, b.dataset.soort)));
+  app.querySelectorAll("[data-soort]").forEach(
+    (b) => (b.onclick = () => (b.dataset.soort === "keer" ? tafelKeuze(kindId) : rekenraceStart(kindId, b.dataset.soort)))
+  );
+}
+
+// Tafels: kies één tafel (0 t/m 10) of alles door elkaar.
+function tafelKeuze(kindId) {
+  clearInterval(raceTimer);
+  const rec = opslag.voortgang(kindId).raceRecord || {};
+  const tafels = Array.from({ length: 11 }, (_, i) => i);
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>✖️ Tafels</h1>
+    ${tweetalig("Welke tafel wil je oefenen?", "¿Qué tabla quieres practicar?")}
+    <div class="tafelkeuze">
+      ${tafels.map((t) => `<button class="tafelknop" data-tafel="tafel-${t}"><strong>${t}</strong><span>🏆 ${rec["tafel-" + t] || 0}</span></button>`).join("")}
+    </div>
+    <button class="spelkaart alletafels" data-tafel="keer">
+      <span class="titel">Alle tafels door elkaar</span><span class="sub">🇪🇸 Todas las tablas</span><span class="sub">🏆 record ${rec.keer || 0}</span>
+    </button>
+  `);
+  document.getElementById("terug").onclick = () => rekenraceMenu(kindId);
+  app.querySelectorAll("[data-tafel]").forEach((b) => (b.onclick = () => rekenraceStart(kindId, b.dataset.tafel)));
 }
 
 function rekenraceStart(kindId, soort) {
   let score = 0, reeks = 0, tijd = RACE_TIJD, bezig = false, q = raceSom(soort);
-  const stop = () => { clearInterval(raceTimer); rekenraceMenu(kindId); };
+  const isTafel = soort === "keer" || tafelVan(soort) !== null;
+  const naarKeuze = () => (isTafel ? tafelKeuze(kindId) : rekenraceMenu(kindId));
+  const stop = () => { clearInterval(raceTimer); naarKeuze(); };
 
   function teken(melding = "") {
     toon(`
@@ -858,7 +924,7 @@ function rekenraceStart(kindId, soort) {
       reeks++;
       score += reeks >= 3 ? 2 : 1;
       piep(880);
-      q = raceSom(soort);
+      q = raceSom(soort, q.tekst);
       teken();
     } else {
       reeks = 0;
@@ -866,7 +932,7 @@ function rekenraceStart(kindId, soort) {
       piep(180, 0.25, "sawtooth", 0.12);
       knop.classList.add("fout");
       app.querySelectorAll("[data-v]").forEach((x) => { if (Number(x.dataset.v) === q.ans) x.classList.add("goed"); });
-      setTimeout(() => { bezig = false; q = raceSom(soort); teken(); }, 900);
+      setTimeout(() => { bezig = false; q = raceSom(soort, q.tekst); teken(); }, 900);
     }
   }
   function einde() {
@@ -884,10 +950,10 @@ function rekenraceStart(kindId, soort) {
       ${esOnder("¡Se acabó el tiempo!")}
       <p class="uitleg"><strong>${score}</strong> punten${sterren ? ` · +${sterren} ⭐` : ""}${nieuw ? "<br>🏆 Nieuw record! · ¡Nuevo récord!" : ""}</p>
       <button class="groot" id="nog">Nog een keer</button>
-      <button class="link" id="ander">Andere sommen</button>
+      <button class="link" id="ander">${isTafel ? "Andere tafel" : "Andere sommen"}</button>
     `);
     document.getElementById("nog").onclick = () => rekenraceStart(kindId, soort);
-    document.getElementById("ander").onclick = () => rekenraceMenu(kindId);
+    document.getElementById("ander").onclick = naarKeuze;
   }
 
   teken();

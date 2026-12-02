@@ -18,8 +18,9 @@ De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per
 - **Spaans → Sílabas** (Infantil): woord horen en de beginlettergreep kiezen (ma, pa, ca…)
 - **Spaans → Woordjes**: Spaans woord horen en het plaatje kiezen, daarna de Nederlandse vertaling
 - **✂️ Hakken en plakken** bij Lees het woord, Leer la palabra en Woordjes: het woord valt uiteen in klanken (m-aa-n), klankgroepen (ap-pel) of sílabas (Eu-ro-pa), wordt voorgelezen en schuift weer aan elkaar. Spaanse lettergrepen worden automatisch bepaald (`js/hakken.js`)
+- **🎤 Hardop lezen (proef)** bij Lees het woord, Leer la palabra en Woordjes: het kind zegt het woord of de zin, de browser luistert mee (spraakherkenning, nl-NL of es-ES) en keurt het soepel goed; goed gezegd = een ster. Alleen zichtbaar als de browser het kan (`js/inspreken.js`)
 - **Rekenen → Tellen** (groep 1-2 / Infantil): hoeveel zie je er? Tellen in beide talen
-- **Rekenen → Rekenrace** (uit Games): zo veel mogelijk sommen in 60 seconden, plus/min tot 20, tafels of mix tot 100. Drie goed op rij = dubbele punten, record per soort, elke 5 punten een ster
+- **Rekenen → Rekenrace** (uit Games): zo veel mogelijk sommen in 60 seconden, plus/min tot 20, tafels (per tafel 0 t/m 10 of alles door elkaar) of mix tot 100. Drie goed op rij = dubbele punten, record per soort, elke 5 punten een ster
 - **Rekenen → Sommen**: 9 niveaus van plus tot 10 (groep 3 / 1º) tot deeltafels (groep 6 / 4º). Na elk antwoord uitleg in 🇳🇱 en 🇪🇸, voorgelezen in beide talen
 
 Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje terug bij 4 fout van de laatste 6. Ouders kunnen per spel via **⚙️ Niveau kiezen** zelf een niveau aanzetten. Sterren uit alle spellen tellen samen voor het stickerboek.

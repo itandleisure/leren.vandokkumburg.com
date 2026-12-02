@@ -172,3 +172,17 @@ a.groot { display: inline-block; text-decoration: none; color: inherit; }
 .hakstuk { font: inherit; font-weight: 800; color: inherit; background: var(--paars-licht); border-radius: .6rem; padding: 0 .3rem; transition: background .6s, padding .6s, border-radius .6s; }
 .woord.geplakt .hakstuk { background: transparent; padding: 0; border-radius: 0; }
 .hakspatie { width: .6em; }
+
+/* hardop lezen (proef) */
+.zegknop { display: block; margin: .3rem auto 0; color: var(--groen); font-weight: 700; }
+.zeguitslag { min-height: 1.2em; font-size: 1.05rem; margin-top: .3rem; }
+.zeguitslag.luistert { color: var(--paars); animation: hup 1s infinite; }
+.zeguitslag.goed { color: var(--groen); font-weight: 800; }
+.zeguitslag.fout { color: #d35400; }
+
+/* tafelkeuze rekenrace */
+.tafelkeuze { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .6rem; margin: 1rem 0; }
+.tafelknop { display: flex; flex-direction: column; align-items: center; padding: .6rem .3rem; border: none; border-radius: 1rem; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.12); cursor: pointer; font: inherit; }
+.tafelknop strong { font-size: 2rem; color: var(--paars); line-height: 1.1; }
+.tafelknop span { font-size: .8rem; opacity: .7; }
+.alletafels { width: 100%; }
