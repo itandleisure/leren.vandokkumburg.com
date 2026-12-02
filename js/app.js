@@ -2,7 +2,6 @@ import { NIVEAUS, NIVELES_ES, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from 
 import * as opslag from "./opslag.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
-import { kanLuisteren, luister as luisterNaar } from "./inspreken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS, SILABA_NIVEAUS } from "./klanken.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
 
@@ -315,7 +314,7 @@ function hakDelen(lijnId, item, zin) {
   return { delen, soort: item.hak ? "greep" : "klank" };
 }
 
-function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false, hakken = null, onGezegd = null }) {
+function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false, hakken = null }) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
@@ -325,7 +324,6 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
       ${hakken && hakken.delen.length > 1 ? `<button class="link hakknop" id="hakken">✂️ Hakken en plakken · Separar y juntar</button>` : ""}
-      ${onGezegd && kanLuisteren() ? `<button class="link zegknop" id="zeg">🎤 ${zin ? "Lees de zin hardop" : "Zeg het woord"} · ${zin ? "Lee la frase en voz alta" : "Di la palabra"}</button><div class="zeguitslag" id="zeguitslag"></div>` : ""}
     </div>
     ${zin ? tweetalig("Welk plaatje past bij de zin?", "¿Qué dibujo va con la frase?") : tweetalig("Welk plaatje hoort bij het woord?", "¿Qué dibujo va con la palabra?")}
     <div class="opties">
@@ -346,36 +344,6 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     nogEl.onclick = () => {
       woordEl.classList.remove("weg");
       nogEl.classList.add("verborgen");
-    };
-  }
-
-  // Proef: hardop lezen, de tablet luistert mee.
-  const zegKnop = document.getElementById("zeg");
-  if (zegKnop) {
-    let alGezegd = false;
-    const uitslag = document.getElementById("zeguitslag");
-    zegKnop.onclick = async () => {
-      if (kanSpreken()) speechSynthesis.cancel();
-      zegKnop.disabled = true;
-      uitslag.className = "zeguitslag luistert";
-      uitslag.textContent = taal.startsWith("es") ? "👂 Te escucho…" : "👂 Ik luister…";
-      const r = await luisterNaar(vraag.goed.nl, taal);
-      zegKnop.disabled = false;
-      if (r.gelukt) {
-        uitslag.className = "zeguitslag goed";
-        uitslag.innerHTML = `✅ Goed gezegd! · ¡Muy bien dicho!`;
-        piep(880); setTimeout(() => piep(1175), 120);
-        if (!alGezegd) { alGezegd = true; onGezegd(); }
-      } else if (r.gehoord) {
-        uitslag.className = "zeguitslag fout";
-        uitslag.innerHTML = `Ik hoorde: <em>"${esc(r.gehoord)}"</em><br>Probeer nog een keer · Inténtalo otra vez 🎤`;
-      } else {
-        uitslag.className = "zeguitslag fout";
-        uitslag.textContent =
-          r.fout === "not-allowed" || r.fout === "service-not-allowed"
-            ? "De microfoon mag nog niet. Sta de microfoon toe in de browser."
-            : "Ik hoorde niets. Tik nog een keer en praat duidelijk · No te he oído.";
-      }
     };
   }
 
@@ -499,7 +467,6 @@ function speelLezen(kindId, lijnId, recent = []) {
           ${niv.zin ? "" : `<label class="flits"><input type="checkbox" id="flits" ${flits ? "checked" : ""}> ⚡ Flits</label>`}`,
     vraag,
     hakken: hakDelen(lijnId, vraag.goed, !!niv.zin),
-    onGezegd: () => geefSter(kindId),
     zin: !!niv.zin,
     flits,
     taal: lijn.taal,
@@ -678,7 +645,6 @@ function speelSpaans(kindId, recent = []) {
     kop: `<span>🇪🇸 Spaans · ⭐ ${v.sterren}</span>`,
     vraag,
     hakken: { delen: silabasES(goedItem.es), soort: "greep" },
-    onGezegd: () => geefSter(kindId),
     flits: false,
     taal: "es-ES",
     voorlezen: true,
