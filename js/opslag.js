@@ -95,3 +95,29 @@ export function noemKinderen() {
   }
   if (anders) bewaar();
 }
+
+// Wie er het laatst ingelogd was op dit apparaat (voor als er even geen internet is).
+export function laatsteKind() {
+  return data.laatste && kind(data.laatste) ? data.laatste : null;
+}
+export function zetLaatsteKind(id) {
+  data.laatste = id;
+  bewaar();
+}
+
+// Extra speeltijd voor Games, verdiend met een vol stickerboek.
+// Leren en Games draaien op hetzelfde adres (familie.vandokkumburg.com), dus Games
+// leest dit uit dezelfde localStorage. Per account (userId) of anders per profiel.
+const SPEELTIJD = "vdk-speeltijd";
+export function geefSpeeltijd(kindId, minuten, reden) {
+  const k = kind(kindId);
+  const sleutel = k?.userId || kindId;
+  let alles = {};
+  try { alles = JSON.parse(localStorage.getItem(SPEELTIJD)) || {}; } catch (e) {}
+  const mijn = alles[sleutel] || { bonus: 0, log: [] };
+  mijn.bonus += minuten;
+  mijn.log = [...(mijn.log || []), { op: new Date().toISOString(), minuten, reden }].slice(-50);
+  alles[sleutel] = mijn;
+  localStorage.setItem(SPEELTIJD, JSON.stringify(alles));
+  return mijn.bonus;
+}

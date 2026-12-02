@@ -1,7 +1,9 @@
-import { NIVEAUS, NIVELES_ES, STICKERS, STERREN_PER_STICKER } from "./woorden.js";
+import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
-import { KLANKEN, KLANK_NIVEAUS, SILABAS, SILABA_NIVEAUS } from "./klanken.js";
+import { hakNL, silabasES } from "./hakken.js";
+import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS } from "./klanken.js";
+import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
 
 const app = document.getElementById("app");
@@ -16,10 +18,44 @@ const schud = (lijst) => {
   return a;
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
+// Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
+export const VERSIE = 32;
+
+// Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
+const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // ---------- leerlijnen voor lezen ----------
 // Nederlands volgt de groepen, Spaans de cursos (zie docs/LEERLIJN.md).
+// Spaans: de niveaus en sílabas worden aangevuld uit de grote woordenbank (es-woorden.js).
+const NIVELES_ES = bouwNivelesES(NIVELES_BASIS);
+const SILABAS = bouwSilabas(SILABAS_BASIS);
+const SILABA_NIVEAUS = [
+  SILABA_BASIS[0],
+  { ...SILABA_BASIS[1], letters: Object.keys(SILABAS).filter((s) => SILABAS[s].length >= 4 || SILABA_BASIS[1].letters.includes(s)) },
+  { nr: 3, naam: "Muchas sílabas", keuzes: 4, letters: Object.keys(SILABAS).filter((s) => SILABAS[s].length >= 3) },
+];
+
+// Spaanse woorden die dit kind kort geleden zag, over alle spellen heen, zodat ze niet steeds terugkomen.
+const RECENT_ES_MAX = 150;
+const recentSleutel = (kindId) => `leren.recentES.${kindId}`;
+function recentES(kindId) {
+  try { return JSON.parse(localStorage.getItem(recentSleutel(kindId))) || []; } catch { return []; }
+}
+function zagES(kindId, woord) {
+  const lijst = recentES(kindId).filter((w) => w !== woord);
+  lijst.push(woord);
+  try { localStorage.setItem(recentSleutel(kindId), JSON.stringify(lijst.slice(-RECENT_ES_MAX))); } catch {}
+}
+// Kies uit `items` iets wat niet recent was; lukt dat niet, dan het langst geleden geziene.
+function kiesVers(items, sleutel, recent) {
+  const r = new Map(recent.map((w, i) => [w, i]));
+  const vers = items.filter((i) => !r.has(sleutel(i)));
+  if (vers.length) return willekeurig(vers);
+  return [...items].sort((a, b) => r.get(sleutel(a)) - r.get(sleutel(b)))[0];
+}
+
 const LIJNEN = {
   nl: { id: "nl", niveaus: NIVEAUS, taal: "nl-NL" },
   es: { id: "es", niveaus: NIVELES_ES, taal: "es-ES" },
@@ -57,72 +93,14 @@ function melding(html, ms = 1800) {
   setTimeout(() => el.remove(), ms);
 }
 
-// ---------- scherm: wie speelt er? ----------
-function schermKiezen() {
-  const eigen = ingelogd && opslag.kinderen().find((k) => k.userId === ingelogd.id);
-  const kaarten = opslag
-    .kinderen()
-    .slice()
-    .sort((a, b) => (b === eigen) - (a === eigen))
-    .map(
-      (k) => `
-      <button class="kindkaart" data-kind="${k.id}">
-        <span class="avatar">${k.avatar}</span>
-        <span class="naam">${esc(k.naam)}</span>
-        <span class="sterren">⭐ ${opslag.voortgang(k.id).sterren}</span>
-      </button>`
-    )
-    .join("");
+// ---------- geen inlog ----------
+// Leren gebruikt de inlog van familie.vandokkumburg.com: iedereen speelt met zijn eigen account.
+function schermGeenInlog() {
   toon(`
-    <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
-    <h1>Wie speelt er?</h1>
-    ${esOnder("¿Quién juega?")}
-    <div class="kindkaarten">${kaarten}</div>
-    <button class="link" id="aanpassen">✏️ Namen aanpassen</button>
+    <h1>📖 Leren</h1>
+    ${tweetalig("Log eerst in via de familiepagina.", "Primero inicia sesión en la página de la familia.", "uitleg")}
+    <a class="groot" href="https://familie.vandokkumburg.com/?terug=${encodeURIComponent(location.href)}">🏠 Naar inloggen</a>
   `);
-  app.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => schermMenu(b.dataset.kind)));
-  document.getElementById("aanpassen").onclick = schermAanpassen;
-}
-
-// ---------- scherm: namen en avatars aanpassen ----------
-const AVATARS = ["🦖", "🦄", "🐯", "🐼", "🦊", "🐸", "🐱", "🐶", "🦁", "🐰", "🚀", "⚽"];
-
-function schermAanpassen() {
-  const rijen = opslag
-    .kinderen()
-    .map(
-      (k) => `
-      <fieldset class="aanpassen" data-kind="${k.id}">
-        <label>Naam <input name="naam" value="${esc(k.naam)}" maxlength="20"></label>
-        <label>Leeftijd <input name="leeftijd" type="number" min="2" max="14" value="${k.leeftijd}"></label>
-        <div class="avatarkeuze">
-          ${AVATARS.map((a) => `<button type="button" class="${a === k.avatar ? "gekozen" : ""}" data-avatar="${a}">${a}</button>`).join("")}
-        </div>
-      </fieldset>`
-    )
-    .join("");
-  toon(`
-    <h1>Namen aanpassen</h1>
-    <form id="form">${rijen}<button class="groot" type="submit">Klaar</button></form>
-  `);
-  app.querySelectorAll(".avatarkeuze button").forEach(
-    (b) =>
-      (b.onclick = () => {
-        b.parentElement.querySelectorAll("button").forEach((x) => x.classList.remove("gekozen"));
-        b.classList.add("gekozen");
-      })
-  );
-  document.getElementById("form").onsubmit = (e) => {
-    e.preventDefault();
-    app.querySelectorAll("fieldset[data-kind]").forEach((f) => {
-      opslag.wijzigKind(f.dataset.kind, {
-        naam: f.querySelector("[name=naam]").value.trim() || "Speler",
-        leeftijd: Number(f.querySelector("[name=leeftijd]").value) || 6,
-        avatar: f.querySelector(".gekozen")?.dataset.avatar || "🙂",
-      });
-    });
-    schermKiezen();
-  };
 }
 
 // ---------- vakken en spellen ----------
@@ -216,6 +194,13 @@ const VAKKEN = [
           kies: (kindId, nr) => opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: [] }),
         },
       },
+      {
+        id: "rekenrace",
+        titel: "Rekenrace",
+        icoon: "🏁",
+        sub: () => "Zo veel mogelijk sommen in 60 seconden",
+        start: (kindId) => rekenraceMenu(kindId),
+      },
     ],
   },
 ];
@@ -238,9 +223,8 @@ function schermMenu(kindId) {
   ).join("");
   toon(`
     <a class="terug familie" href="https://familie.vandokkumburg.com/">🏠 Familie</a>
-    ${ingelogd?.rol === "kind" ? "" : '<button class="terug" id="terug">← Wie speelt er?</button>'}
     <h1>${k.avatar} Hoi ${esc(k.naam)}!</h1>
-    <p class="teller">⭐ ${v.sterren} sterren · ${v.stickers.length} stickers</p>
+    <p class="teller">⭐ ${sterTeller(v)} in dit stickerboek · ${v.stickers.length} stickers</p>
     ${mijnProfiel(kindId) ? speeltijdRegel() : ""}
     ${tweetalig("Wat wil je leren?", "¿Qué quieres aprender?")}
     <div class="spellen">
@@ -248,12 +232,11 @@ function schermMenu(kindId) {
       <button class="spelkaart" id="album">
         <span class="icoon">🏅</span>
         <span class="titel">Stickerboek</span>
-        <span class="sub">${v.stickers.length} van ${STICKERS.length}</span>
+        <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
       </button>
     </div>
+    <p class="versie">Leren · versie ${VERSIE}</p>
   `);
-  const terugKnop = document.getElementById("terug");
-  if (terugKnop) terugKnop.onclick = schermKiezen;
   document.getElementById("album").onclick = () => schermAlbum(kindId);
   app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => schermVak(kindId, b.dataset.vak)));
 }
@@ -269,7 +252,7 @@ function schermVak(kindId, vakId) {
   toon(`
     <button class="terug" id="terug">← Vakken</button>
     <h1>${vak.icoon} ${vak.titel}</h1>
-    <p class="teller">⭐ ${v.sterren} sterren</p>
+    <p class="teller">⭐ ${sterTeller(v)} in dit stickerboek</p>
     <div class="spellen">
       ${spellen
         .map(
@@ -326,30 +309,55 @@ function schermNiveaus(kindId, vakId, spel) {
 }
 
 // ---------- scherm: stickerboek ----------
+const albumVan = (v) => ALBUMS[(v.boek || 0) % ALBUMS.length];
+
 function schermAlbum(kindId) {
   const v = opslag.voortgang(kindId);
-  const vakjes = STICKERS.map((s) => `<div class="vakje ${v.stickers.includes(s) ? "" : "leeg"}">${v.stickers.includes(s) ? s : "?"}</div>`).join("");
+  const album = albumVan(v);
+  const vakjes = album.stickers.map((s) => `<div class="vakje ${v.stickers.includes(s) ? "" : "leeg"}">${v.stickers.includes(s) ? s : "?"}</div>`).join("");
   const nog = STERREN_PER_STICKER - (v.sterren % STERREN_PER_STICKER);
+  const vol = v.volleBoeken || 0;
   toon(`
     <button class="terug" id="terug">← Terug</button>
-    <h1>Stickerboek</h1>
-    ${esOnder("Álbum de pegatinas")}
-    ${tweetalig(`Nog ${nog} ⭐ tot je volgende sticker`, `Faltan ${nog} ⭐ para tu próxima pegatina`, "teller")}
+    <h1>Stickerboek ${(v.boek || 0) + 1}: ${album.naam}</h1>
+    ${esOnder(`Álbum ${(v.boek || 0) + 1}: ${album.es}`)}
+    ${tweetalig(
+      `${v.stickers.length} van ${album.stickers.length} vrijgespeeld · nog ${nog} ⭐ tot je volgende sticker`,
+      `${v.stickers.length} de ${album.stickers.length} conseguidas · faltan ${nog} ⭐ para la próxima`,
+      "teller"
+    )}
+    ${tweetalig(`Boek vol = ${BONUS_MINUTEN} minuten extra spelletjes!`, `Álbum lleno = ¡${BONUS_MINUTEN} minutos más de juegos!`, "teller")}
     <div class="album">${vakjes}</div>
+    ${vol ? `<p class="teller">🏆 Al ${vol} ${vol === 1 ? "boek" : "boeken"} vol · ${vol} ${vol === 1 ? "álbum lleno" : "álbumes llenos"}</p>` : ""}
   `);
   document.getElementById("terug").onclick = () => schermMenu(kindId);
 }
 
 // ---------- een vraag: woord + drie plaatjes ----------
-function maakVraag(lijnId, nr, recent) {
+function maakVraag(lijnId, nr, recent, kindId = null) {
   const items = niveauVan(lijnId, nr).items;
-  const kandidaten = items.filter((i) => !recent.includes(i.nl));
-  const goed = willekeurig(kandidaten.length ? kandidaten : items);
+  let goed;
+  if (lijnId === "es" && kindId) {
+    goed = kiesVers(items, (i) => i.nl, [...recentES(kindId), ...recent]);
+    zagES(kindId, goed.nl);
+  } else {
+    const kandidaten = items.filter((i) => !recent.includes(i.nl));
+    goed = willekeurig(kandidaten.length ? kandidaten : items);
+  }
   const fout = schud(items.filter((i) => i.plaatje !== goed.plaatje)).slice(0, 2);
   return { goed, opties: schud([goed, ...fout]) };
 }
 
-function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false }) {
+// Hakken in stukjes voor het woord dat gelezen moet worden.
+// soort "klank" = losse klanken (m-aa-n), "greep" = klankgroepen of sílabas (ap-pel, Eu-ro-pa).
+function hakDelen(lijnId, item, zin) {
+  if (zin) return null;
+  if (lijnId === "es") return { delen: silabasES(item.nl), soort: "greep" };
+  const delen = hakNL(item);
+  return { delen, soort: item.hak ? "greep" : "klank" };
+}
+
+function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal = "nl-NL", voorlezen = false, hakken = null }) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
@@ -358,6 +366,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     <div class="woordvak">
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
+      ${hakken && hakken.delen.length > 1 ? `<button class="link hakknop" id="hakken">✂️ Hakken en plakken · Separar y juntar</button>` : ""}
     </div>
     ${zin ? tweetalig("Welk plaatje past bij de zin?", "¿Qué dibujo va con la frase?") : tweetalig("Welk plaatje hoort bij het woord?", "¿Qué dibujo va con la palabra?")}
     <div class="opties">
@@ -380,6 +389,9 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       nogEl.classList.add("verborgen");
     };
   }
+
+  const hakKnop = document.getElementById("hakken");
+  if (hakKnop) hakKnop.onclick = () => hakEnPlak(woordEl, vraag.goed.nl, hakken, taal);
 
   const luister = document.getElementById("luister");
   luister.onclick = () => spreek(vraag.goed.nl, taal);
@@ -408,6 +420,23 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       }
     };
   });
+}
+
+// Laat het woord in stukjes zien (hakken), lees de stukjes voor, en schuif ze daarna
+// weer aan elkaar (plakken) terwijl het hele woord klinkt. Tik op een stukje om het te horen.
+function hakEnPlak(woordEl, woord, hakken, taal) {
+  woordEl.classList.remove("weg", "geplakt");
+  woordEl.innerHTML = hakken.delen
+    .map((d) => (d === " " ? `<span class="hakspatie"></span>` : `<button class="hakstuk">${esc(d)}</button>`))
+    .join("");
+  woordEl.classList.add("gehakt");
+  woordEl.querySelectorAll(".hakstuk").forEach((b) => (b.onclick = () => spreek(b.textContent, taal)));
+  const stukken = hakken.delen.filter((d) => d !== " ");
+  // Lettergrepen klinken goed los; losse letters niet altijd, dus dan alleen het hele woord.
+  const reeks = hakken.soort === "greep" ? stukken.map((d) => [d, taal]) : [];
+  spreekReeks([...reeks, [woord, taal]]);
+  const wacht = hakken.soort === "greep" ? 900 * stukken.length + 300 : 1600;
+  setTimeout(() => woordEl.classList.add("geplakt"), wacht);
 }
 
 // ---------- instaptoets ----------
@@ -439,6 +468,7 @@ function toetsVraag(kindId, lijnId, t) {
   toonVraag({
     kop: `<span class="bolletjes">${bolletjes}</span>`,
     vraag,
+    hakken: hakDelen(lijnId, vraag.goed, !!niveauVan(lijnId, t.nr).zin),
     zin: !!niveauVan(lijnId, t.nr).zin,
     flits: false,
     taal: lijn.taal,
@@ -474,11 +504,12 @@ function speelLezen(kindId, lijnId, recent = []) {
   const stand = leesStand(kindId, lijnId);
   const niv = niveauVan(lijnId, stand.niveau);
   const flits = !!v.flits && !niv.zin;
-  const vraag = maakVraag(lijnId, stand.niveau, recent);
+  const vraag = maakVraag(lijnId, stand.niveau, recent, kindId);
   toonVraag({
-    kop: `<span>${niv.groep} · ${niv.naam} · ⭐ ${v.sterren}</span>
+    kop: `<span>${niv.groep} · ${niv.naam} · ⭐ ${sterTeller(v)}</span>
           ${niv.zin ? "" : `<label class="flits"><input type="checkbox" id="flits" ${flits ? "checked" : ""}> ⚡ Flits</label>`}`,
     vraag,
+    hakken: hakDelen(lijnId, vraag.goed, !!niv.zin),
     zin: !!niv.zin,
     flits,
     taal: lijn.taal,
@@ -497,19 +528,56 @@ function speelLezen(kindId, lijnId, recent = []) {
 }
 
 // Eén ster per goed antwoord (in één keer); elke 10 sterren een sticker.
+// Bij elke sticker zie je hoe ver je bent ("3 van 16"). Is het boek vol, dan krijg je
+// 15 minuten extra speeltijd in Games en begint er een nieuw boek.
 function geefSter(kindId) {
   const v = opslag.voortgang(kindId);
   const sterren = v.sterren + 1;
-  let stickers = v.stickers;
-  if (sterren % STERREN_PER_STICKER === 0) {
-    const nieuw = STICKERS.find((s) => !stickers.includes(s));
-    if (nieuw) {
-      stickers = [...stickers, nieuw];
-      melding(`<div class="groot-icoon">${nieuw}</div>Nieuwe sticker!`, 2500);
-    }
-  }
-  opslag.wijzigVoortgang(kindId, { sterren, stickers });
+  opslag.wijzigVoortgang(kindId, { sterren });
   speeltijdGoed(kindId, sterren % STERREN_PER_STICKER === 0);
+  if (sterren % STERREN_PER_STICKER !== 0) return;
+
+  const album = albumVan(v);
+  const nieuw = album.stickers.find((s) => !v.stickers.includes(s));
+  if (!nieuw) return;
+  const stickers = [...v.stickers, nieuw];
+  const aantal = stickers.length, totaal = album.stickers.length;
+
+  if (aantal < totaal) {
+    opslag.wijzigVoortgang(kindId, { stickers });
+    melding(
+      `<div class="groot-icoon">${nieuw}</div>Nieuwe sticker!<br><strong>${aantal} van ${totaal}</strong> vrijgespeeld
+       <br><small>🇪🇸 ¡${aantal} de ${totaal} conseguidas!</small>`,
+      2800
+    );
+    return;
+  }
+
+  // Boek vol: beloning en een nieuw boek
+  const boek = (v.boek || 0) + 1;
+  opslag.wijzigVoortgang(kindId, { stickers: [], boek, volleBoeken: (v.volleBoeken || 0) + 1 });
+  const bonus = mijnProfiel(kindId) ? speeltijd.bonus(BONUS_MINUTEN) : null;
+  feestVolBoek(album, nieuw, ALBUMS[boek % ALBUMS.length], bonus?.stand);
+}
+
+function feestVolBoek(oud, laatste, nieuw, stand) {
+  const el = document.createElement("div");
+  el.className = "feest";
+  el.innerHTML = `
+    <div class="feestkaart">
+      <div class="groot-icoon">🎉${laatste}🎉</div>
+      <h2>Je stickerboek is vol!</h2>
+      <p class="es">🇪🇸 ¡Tu álbum está lleno!</p>
+      <p class="bonus">🎮 +${BONUS_MINUTEN} minuten spelletjes</p>
+      <p class="es">🇪🇸 +${BONUS_MINUTEN} minutos de juegos</p>
+      ${stand?.beperkt ? `<p>Je hebt nu nog ${minuten(stand.tegoedSec)} speeltijd in Games.</p>` : ""}
+      <p>Nieuw boek · Álbum nuevo: <strong>${nieuw.naam}</strong> ${nieuw.stickers.slice(0, 3).join("")}</p>
+      <button class="groot" id="feestok">Hoera! · ¡Bien!</button>
+    </div>`;
+  document.body.appendChild(el);
+  [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => piep(f, 0.18), i * 160));
+  spreek("¡Tu álbum está lleno! Quince minutos más de juegos.", "es-ES");
+  el.querySelector("#feestok").onclick = () => el.remove();
 }
 
 // ---------- speeltijd: goede antwoorden leveren extra gameminuten op ----------
@@ -581,14 +649,18 @@ function speelKlanken(kindId, soortId, recent = []) {
   const niv = soort.niveaus.find((n) => n.nr === nr);
 
   const letter = willekeurig(niv.letters.filter((l) => !recent.slice(-2).includes(l)));
-  const woord = willekeurig(soort.data[letter]);
+  let woord;
+  if (soortId === "es") {
+    woord = kiesVers(soort.data[letter], (x) => x.w, recentES(kindId));
+    zagES(kindId, woord.w);
+  } else woord = willekeurig(soort.data[letter]);
   const andere = schud(niv.letters.filter((l) => l !== letter)).slice(0, niv.keuzes - 1);
   const opties = schud([letter, ...andere]);
 
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
-      <div><span>⭐ ${v.sterren}</span></div>
+      <div><span>⭐ ${sterTeller(v)}</span></div>
     </div>
     <button class="woordvak klankplaatje" id="luister" aria-label="Luister nog eens">
       <span class="plaatje">${woord.p}</span>
@@ -641,19 +713,20 @@ function verwerkKlank(kindId, soort, inEenKeer) {
 // ---------- Spaans: woordjes ----------
 // Het Spaanse woord staat in beeld en wordt voorgelezen; kies het plaatje.
 // Gebruikt de Spaanse vertalingen bij de Nederlandse woorden in woorden.js.
-const SPAANSE_WOORDEN = NIVEAUS.flatMap((n) => n.items).filter((i) => i.es);
+const SPAANSE_WOORDEN = ES_WOORDEN; // ca. 500 woorden in 14 thema's
 
 function speelSpaans(kindId, recent = []) {
   const v = opslag.voortgang(kindId);
-  const kandidaten = SPAANSE_WOORDEN.filter((i) => !recent.includes(i.es));
-  const goedItem = willekeurig(kandidaten);
+  const goedItem = kiesVers(SPAANSE_WOORDEN, (i) => i.es, [...recentES(kindId), ...recent]);
+  zagES(kindId, goedItem.es);
   const fout = schud(SPAANSE_WOORDEN.filter((i) => i.plaatje !== goedItem.plaatje && i.es !== goedItem.es)).slice(0, 2);
   const naarVraag = (i) => ({ nl: i.es, plaatje: i.plaatje });
   const goed = naarVraag(goedItem);
   const vraag = { goed, opties: schud([goed, ...fout.map(naarVraag)]) };
   toonVraag({
-    kop: `<span>🇪🇸 Spaans · ⭐ ${v.sterren}</span>`,
+    kop: `<span>🇪🇸 Spaans · ⭐ ${sterTeller(v)}</span>`,
     vraag,
+    hakken: { delen: silabasES(goedItem.es), soort: "greep" },
     flits: false,
     taal: "es-ES",
     voorlezen: true,
@@ -661,7 +734,7 @@ function speelSpaans(kindId, recent = []) {
     onAntwoord: (inEenKeer) => {
       if (inEenKeer) geefSter(kindId);
       melding(`${goedItem.plaatje} ${esc(goedItem.es)} = ${esc(goedItem.nl)}`, 1500);
-      spreekReeks([[goedItem.es, "es-ES"], [goedItem.nl, "nl-NL"]]);
+      spreek(goedItem.es, "es-ES");
       setTimeout(() => speelSpaans(kindId, [...recent, goedItem.es].slice(-8)), 1700);
     },
   });
@@ -674,7 +747,7 @@ function uitlegBlok(uitleg, beeld = "") {
       ${beeld ? `<div class="beeld">${beeld}</div>` : ""}
       <p>🇳🇱 ${uitleg.nl}</p>
       <p class="es">🇪🇸 ${uitleg.es}</p>
-      <button class="link luisteruitleg" id="luisteruitleg">🔊 Luister · Escucha</button>
+      <button class="link luisteruitleg" id="luisteruitleg">🔊 Escucha</button>
       <button class="groot" id="volgende">Volgende ▶</button>
     </div>`;
 }
@@ -682,7 +755,8 @@ function uitlegBlok(uitleg, beeld = "") {
 function toonUitleg(uitleg, beeld, volgende, voorlezen = true) {
   document.getElementById("uitleg").innerHTML = uitlegBlok(uitleg, beeld);
   document.getElementById("volgende").onclick = volgende;
-  const lees = () => spreekReeks([[uitleg.nl, "nl-NL"], [uitleg.es, "es-ES"]]);
+  // Bij rekenen wordt alleen het Spaans voorgelezen; het Nederlands staat er als tekst.
+  const lees = () => spreek(uitleg.es, "es-ES");
   document.getElementById("luisteruitleg").onclick = lees;
   if (voorlezen) lees();
 }
@@ -693,7 +767,7 @@ function speelTellen(kindId) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
-      <div><span>⭐ ${v.sterren}</span></div>
+      <div><span>⭐ ${sterTeller(v)}</span></div>
     </div>
     <div class="woordvak telvak">${Array(q.n).fill(`<span>${q.ding.p}</span>`).join("")}</div>
     ${tweetalig(`Hoeveel ${q.ding.nl} zie je?`, `¿${q.ding.m ? "Cuántos" : "Cuántas"} ${q.ding.es} ves?`)}
@@ -703,7 +777,7 @@ function speelTellen(kindId) {
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
   const vraagNl = `Hoeveel ${q.ding.nl} zie je?`;
   const vraagEs = `¿${q.ding.m ? "Cuántos" : "Cuántas"} ${q.ding.es} ves?`;
-  spreekReeks([[vraagNl, "nl-NL"], [vraagEs, "es-ES"]]);
+  spreek(vraagEs, "es-ES");
   let eersteKeer = true;
   app.querySelectorAll(".getal").forEach((b) => {
     b.onclick = () => {
@@ -716,7 +790,7 @@ function speelTellen(kindId) {
         b.classList.add("fout");
         b.disabled = true;
         eersteKeer = false;
-        spreekReeks([["Tel nog eens goed", "nl-NL"], ["Cuenta otra vez", "es-ES"]]);
+        spreek("Cuenta otra vez", "es-ES");
       }
     };
   });
@@ -734,7 +808,7 @@ function speelSommen(kindId) {
   toon(`
     <div class="spelkop">
       <button class="terug" id="terug">← Stoppen</button>
-      <div><span>${niv.groep} · ${niv.curso} · ⭐ ${v.sterren}</span></div>
+      <div><span>${niv.groep} · ${niv.curso} · ⭐ ${sterTeller(v)}</span></div>
     </div>
     <div class="woordvak"><div class="woord som">${q.som} = ?</div></div>
     ${tweetalig("Reken uit en tik op het goede antwoord.", "Calcula y toca la respuesta correcta.")}
@@ -780,6 +854,167 @@ function verwerkReken(kindId, inEenKeer) {
   opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: geschiedenis });
 }
 
+// ---------- Rekenrace: zo veel mogelijk sommen in 60 seconden ----------
+// Overgenomen uit Games. Drie goed op rij = dubbele punten. Record per soort som;
+// elke 5 punten levert een ster op voor het stickerboek.
+const RACE_SOORTEN = [
+  { id: "plus", nl: "Plus tot 20", es: "Sumas hasta 20" },
+  { id: "min", nl: "Min tot 20", es: "Restas hasta 20" },
+  { id: "keer", nl: "Tafels", es: "Tablas" },
+  { id: "mix", nl: "Mix tot 100", es: "Mezcla hasta 100" },
+];
+const RACE_TIJD = 60;
+let raceTimer = null;
+
+function piep(freq, duur = 0.08, vorm = "triangle", volume = 0.1) {
+  try {
+    piep.ctx = piep.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = piep.ctx.createOscillator(), g = piep.ctx.createGain();
+    o.type = vorm; o.frequency.value = freq; g.gain.value = volume;
+    o.connect(g); g.connect(piep.ctx.destination);
+    o.start(); o.stop(piep.ctx.currentTime + duur);
+  } catch (e) { /* geen geluid beschikbaar */ }
+}
+
+// Eén tafel oefenen: soort "tafel-3" geeft 0×3, 1×3 ... 10×3.
+const tafelVan = (soort) => { const t = /^tafel-(\d+)$/.exec(soort); return t ? Number(t[1]) : null; };
+
+function raceSom(soort, vorige = "") {
+  const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const m = soort === "mix" ? ["plus", "min", "keer", "groot"][r(0, 3)] : soort;
+  const tafel = tafelVan(m);
+  let a, b, op, ans;
+  if (tafel !== null) {
+    do { a = r(0, 10); } while (`${a} × ${tafel}` === vorige);
+    b = tafel; op = "×"; ans = a * b;
+  } else if (m === "plus") { a = r(1, 12); b = r(1, 20 - a); op = "+"; ans = a + b; }
+  else if (m === "min") { a = r(5, 20); b = r(1, a); op = "−"; ans = a - b; }
+  else if (m === "keer") { a = r(2, 10); b = r(1, 10); op = "×"; ans = a * b; }
+  else { a = r(10, 60); b = r(5, 40); if (Math.random() < 0.5) { op = "+"; ans = a + b; } else { if (b > a) [a, b] = [b, a]; op = "−"; ans = a - b; } }
+  const opties = new Set([ans]);
+  while (opties.size < 4) {
+    const stap = op === "×" ? (tafel !== null ? b : a) : 0;
+    const d = ans + r(-6, 6) + (stap && Math.random() < 0.4 ? (Math.random() < 0.5 ? stap : -stap) : 0);
+    if (d >= 0 && d !== ans) opties.add(d);
+  }
+  return { tekst: `${a} ${op} ${b}`, ans, opties: schud([...opties]) };
+}
+
+function rekenraceMenu(kindId) {
+  clearInterval(raceTimer);
+  const rec = opslag.voortgang(kindId).raceRecord || {};
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>🏁 Rekenrace</h1>
+    ${tweetalig("Kies je sommen. Drie goed op rij = dubbele punten!", "Elige tus cuentas. ¡Tres seguidas bien = puntos dobles!")}
+    <div class="spellen">
+      ${RACE_SOORTEN.map(
+        (s) => `<button class="spelkaart" data-soort="${s.id}">
+          <span class="titel">${s.nl}</span><span class="sub">🇪🇸 ${s.es}</span><span class="sub">🏆 record ${rec[s.id] || 0}</span>
+        </button>`
+      ).join("")}
+    </div>
+  `);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  app.querySelectorAll("[data-soort]").forEach(
+    (b) => (b.onclick = () => (b.dataset.soort === "keer" ? tafelKeuze(kindId) : rekenraceStart(kindId, b.dataset.soort)))
+  );
+}
+
+// Tafels: kies één tafel (0 t/m 10) of alles door elkaar.
+function tafelKeuze(kindId) {
+  clearInterval(raceTimer);
+  const rec = opslag.voortgang(kindId).raceRecord || {};
+  const tafels = Array.from({ length: 11 }, (_, i) => i);
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>✖️ Tafels</h1>
+    ${tweetalig("Welke tafel wil je oefenen?", "¿Qué tabla quieres practicar?")}
+    <div class="tafelkeuze">
+      ${tafels.map((t) => `<button class="tafelknop" data-tafel="tafel-${t}"><strong>${t}</strong><span>🏆 ${rec["tafel-" + t] || 0}</span></button>`).join("")}
+    </div>
+    <button class="spelkaart alletafels" data-tafel="keer">
+      <span class="titel">Alle tafels door elkaar</span><span class="sub">🇪🇸 Todas las tablas</span><span class="sub">🏆 record ${rec.keer || 0}</span>
+    </button>
+  `);
+  document.getElementById("terug").onclick = () => rekenraceMenu(kindId);
+  app.querySelectorAll("[data-tafel]").forEach((b) => (b.onclick = () => rekenraceStart(kindId, b.dataset.tafel)));
+}
+
+function rekenraceStart(kindId, soort) {
+  let score = 0, reeks = 0, tijd = RACE_TIJD, bezig = false, q = raceSom(soort);
+  const isTafel = soort === "keer" || tafelVan(soort) !== null;
+  const naarKeuze = () => (isTafel ? tafelKeuze(kindId) : rekenraceMenu(kindId));
+  const stop = () => { clearInterval(raceTimer); naarKeuze(); };
+
+  function teken(melding = "") {
+    toon(`
+      <div class="spelkop">
+        <button class="terug" id="terug">← Stoppen</button>
+        <div><span>Punten: ${score}</span></div>
+      </div>
+      <div class="racebalk"><div id="balk" style="width:${(tijd / RACE_TIJD) * 100}%"></div></div>
+      <div class="woordvak"><div class="woord som">${q.tekst} = ?</div></div>
+      <div class="opties vier">${q.opties.map((o) => `<button class="optie getal" data-v="${o}">${o}</button>`).join("")}</div>
+      <p class="opdracht">${melding || (reeks >= 3 ? `🔥 ${reeks} op rij! Dubbele punten · ¡Puntos dobles!` : "&nbsp;")}</p>
+    `);
+    document.getElementById("terug").onclick = stop;
+    app.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => antwoord(Number(b.dataset.v), b)));
+    kleurBalk();
+  }
+  function kleurBalk() {
+    const balk = document.getElementById("balk");
+    if (balk) { balk.style.width = (tijd / RACE_TIJD) * 100 + "%"; balk.classList.toggle("bijna", tijd <= 15); }
+  }
+  function antwoord(v, knop) {
+    if (bezig) return;
+    if (v === q.ans) {
+      reeks++;
+      score += reeks >= 3 ? 2 : 1;
+      piep(880);
+      q = raceSom(soort, q.tekst);
+      teken();
+    } else {
+      reeks = 0;
+      bezig = true;
+      piep(180, 0.25, "sawtooth", 0.12);
+      knop.classList.add("fout");
+      app.querySelectorAll("[data-v]").forEach((x) => { if (Number(x.dataset.v) === q.ans) x.classList.add("goed"); });
+      setTimeout(() => { bezig = false; q = raceSom(soort, q.tekst); teken(); }, 900);
+    }
+  }
+  function einde() {
+    clearInterval(raceTimer);
+    const v = opslag.voortgang(kindId);
+    const rec = { ...(v.raceRecord || {}) };
+    const nieuw = score > (rec[soort] || 0);
+    if (nieuw) rec[soort] = score;
+    opslag.wijzigVoortgang(kindId, { raceRecord: rec });
+    const sterren = Math.floor(score / 5);
+    for (let i = 0; i < sterren; i++) geefSter(kindId);
+    if (nieuw) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => piep(f, 0.15), i * 150));
+    toon(`
+      <h1>⏱️ Tijd is om!</h1>
+      ${esOnder("¡Se acabó el tiempo!")}
+      <p class="uitleg"><strong>${score}</strong> punten${sterren ? ` · +${sterren} ⭐` : ""}${nieuw ? "<br>🏆 Nieuw record! · ¡Nuevo récord!" : ""}</p>
+      <button class="groot" id="nog">Nog een keer</button>
+      <button class="link" id="ander">${isTafel ? "Andere tafel" : "Andere sommen"}</button>
+    `);
+    document.getElementById("nog").onclick = () => rekenraceStart(kindId, soort);
+    document.getElementById("ander").onclick = naarKeuze;
+  }
+
+  teken();
+  [523, 659, 784].forEach((f, i) => setTimeout(() => piep(f, 0.12), i * 120));
+  clearInterval(raceTimer);
+  raceTimer = setInterval(() => {
+    tijd--;
+    kleurBalk();
+    if (tijd <= 10 && tijd > 0) piep(660, 0.05, "square", 0.06);
+    if (tijd <= 0) einde();
+  }, 1000);
+}
+
 // Ingelogd via familie.vandokkumburg.com: een kind gaat meteen naar zijn eigen profiel,
 // een ouder krijgt ook een eigen profiel (vooraan) en kiest zelf wie er speelt.
 let ingelogd = null;
@@ -788,14 +1023,22 @@ async function naInloggen(ik) {
   opslag.noemKinderen();
   const id = ik ? opslag.koppelGebruiker(ik) : null;
   await startSpeeltijd();
-  if (ik?.rol === "kind" && id) return schermMenu(id);
-  schermKiezen();
+  if (!id) return schermGeenInlog();
+  opslag.zetLaatsteKind(id);
+  schermMenu(id);
 }
 window.addEventListener("vdk-ingelogd", (e) => naInloggen(e.detail));
 if (window.vdkIk) naInloggen(window.vdkIk);
-else schermKiezen();
+else if (!navigator.onLine && opslag.laatsteKind()) schermMenu(opslag.laatsteKind()); // offline: laatste speler
+else schermGeenInlog(); // wordt vervangen zodra de inlog binnen is
 
-// Offline werken (ook op vakantie): bestanden bewaren op het apparaat.
-try {
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
-} catch (e) {}
+// Altijd de nieuwste versie: service worker zonder cache (sw.js). Komt er een nieuwe sw.js,
+// dan herlaadt de pagina één keer; bij terugkomen in de app wordt opnieuw gekeken.
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location.protocol === "https:") {
+  const had = !!navigator.serviceWorker.controller;
+  let herladen = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !herladen) { herladen = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {});
+}

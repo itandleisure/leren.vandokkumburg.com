@@ -4,7 +4,7 @@ Spelenderwijs leren lezen en rekenen, in het Nederlands en het Spaans. Onderdeel
 
 ## Opbouw
 
-Wie speelt er? → vak kiezen (Nederlands, Spaans, Rekenen) → spel kiezen. Het stickerboek staat bij de vakken en telt alle sterren samen.
+Inloggen via familie.vandokkumburg.com → vak kiezen (Nederlands, Spaans, Rekenen) → spel kiezen. Iedereen speelt met zijn eigen account, dus er is geen keuzescherm meer. Het stickerboek staat bij de vakken en telt alle sterren samen.
 
 Een vak of spel toevoegen: zet een regel bij in de lijst `VAKKEN` bovenin `js/app.js` en schrijf de functie die het spel start. Een vak met `binnenkort: true` staat grijs in het menu.
 
@@ -12,13 +12,15 @@ Een vak of spel toevoegen: zet een regel bij in de lijst `VAKKEN` bovenin `js/ap
 
 De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per curso. Zie [docs/LEERLIJN.md](docs/LEERLIJN.md) voor de hele leerlijn en de bronnen.
 
-- **Wie speelt er?**: kindprofielen met naam, leeftijd en avatar
 - **Nederlands → Lees het woord**: 9 niveaus van groep 3 (korte klanken) tot groep 6 (raadsels). Instaptoets, ⚡ flitslezen, 🔊 voorlezen na een fout
 - **Nederlands → Klankenspel** (groep 1-2): woord horen ("kat … kat") en de beginletter kiezen
 - **Spaans → Leer la palabra**: 7 niveles van Infantil (ma-no) tot 4º (adivinanzas), zelfde opzet als Lees het woord
 - **Spaans → Sílabas** (Infantil): woord horen en de beginlettergreep kiezen (ma, pa, ca…)
 - **Spaans → Woordjes**: Spaans woord horen en het plaatje kiezen, daarna de Nederlandse vertaling
+- **🇪🇸 Grote Spaanse woordenbank** (`js/es-woorden.js`): ca. 500 woorden met plaatje in 14 thema's (dieren, eten, huis, kleding, lichaam, natuur, vervoer, school, spel, mensen, plekken, vormen en kleuren, gevoelens). Leer la palabra niveau 1–4 wordt automatisch gevuld op lettergreepvorm (`leesNiveauES()`), niveau 5–7 kreeg 30+30+25 extra zinnen en raadsels, Woordjes gebruikt de hele bank en Sílabas alle woorden per eerste lettergreep (nu ook een derde niveau met 4 keuzes). De laatste 150 Spaanse woorden die een kind zag (over alle spellen heen, `leren.recentES.<kind>` in localStorage) komen niet terug zolang er nog nieuwe zijn
+- **✂️ Hakken en plakken** bij Lees het woord, Leer la palabra en Woordjes: het woord valt uiteen in klanken (m-aa-n), klankgroepen (ap-pel) of sílabas (Eu-ro-pa), wordt voorgelezen en schuift weer aan elkaar. Spaanse lettergrepen worden automatisch bepaald (`js/hakken.js`)
 - **Rekenen → Tellen** (groep 1-2 / Infantil): hoeveel zie je er? Tellen in beide talen
+- **Rekenen → Rekenrace** (uit Games): zo veel mogelijk sommen in 60 seconden, plus/min tot 20, tafels (per tafel 0 t/m 10 of alles door elkaar) of mix tot 100. Drie goed op rij = dubbele punten, record per soort, elke 5 punten een ster
 - **Rekenen → Sommen**: 9 niveaus van plus tot 10 (groep 3 / 1º) tot deeltafels (groep 6 / 4º). Na elk antwoord uitleg in 🇳🇱 en 🇪🇸, voorgelezen in beide talen
 
 Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje terug bij 4 fout van de laatste 6. Ouders kunnen per spel via **⚙️ Niveau kiezen** zelf een niveau aanzetten. Sterren uit alle spellen tellen samen voor het stickerboek.
@@ -43,5 +45,9 @@ Eenmalig ingesteld:
 - GitHub → Settings → Pages: *Deploy from a branch*, `main`, map `/ (root)`, custom domain `leren.vandokkumburg.com`, *Enforce HTTPS* aan.
 - DNS bij Zxcs: CNAME-record `leren` → `itandleisure.github.io.`
 
-## Live zetten
+## Live zetten (familie)
+`sw.js` is een service worker zonder cache: elk bestand wordt bij de server nagevraagd, dus een nieuwe versie staat meteen op de tablet (geen 10 minuten browsercache).
+
+Hoog bij elke wijziging `VERSIE` bovenin `js/app.js` met 1 op; het nummer staat onderaan het beginscherm, zodat je ziet of je de nieuwste versie hebt.
+
 Een push hier stuurt via `.github/workflows/familie.yml` een seintje naar de familie-repo, die de site meteen opnieuw samenstelt (secret `FAMILIE_TOKEN`).

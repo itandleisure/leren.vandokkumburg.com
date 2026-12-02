@@ -152,6 +152,35 @@ button:disabled { cursor: default; }
 .niveaukeuze span { color: #636e72; font-size: .95rem; }
 .niveaukeuze.gekozen { background: var(--geel); }
 
+/* rekenrace */
+.racebalk { height: 22px; background: rgba(255,255,255,.35); border-radius: 11px; overflow: hidden; margin-top: 1rem; }
+.racebalk > div { height: 100%; background: var(--geel); transition: width .9s linear; }
+.racebalk > div.bijna { background: var(--rood); }
+a.groot { display: inline-block; text-decoration: none; color: inherit; }
+
+/* vol stickerboek */
+.feest { position: fixed; inset: 0; background: rgba(45,52,54,.55); display: grid; place-items: center; z-index: 20; padding: 1rem; }
+.feestkaart { background: var(--kaart); border-radius: var(--rand); padding: 1.5rem 2rem; max-width: 26rem; text-align: center; animation: hup .6s; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.feestkaart h2 { margin: .5rem 0 0; font-size: 1.8rem; }
+.feestkaart .es { color: #636e72; font-style: italic; margin: .2rem 0 .6rem; }
+.feestkaart .bonus { font-size: 1.6rem; font-weight: 800; color: var(--groen); margin: .8rem 0 0; }
+
+/* hakken en plakken */
+.hakknop { display: block; margin: .4rem auto 0; color: var(--paars); }
+.woord.gehakt { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; transition: gap .6s ease; }
+.woord.gehakt.geplakt { gap: 0; }
+.hakstuk { font: inherit; font-weight: 800; color: inherit; background: var(--paars-licht); border-radius: .6rem; padding: 0 .3rem; transition: background .6s, padding .6s, border-radius .6s; }
+.woord.geplakt .hakstuk { background: transparent; padding: 0; border-radius: 0; }
+.hakspatie { width: .6em; }
+
+/* tafelkeuze rekenrace */
+.tafelkeuze { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .6rem; margin: 1rem 0; }
+.tafelknop { display: flex; flex-direction: column; align-items: center; padding: .6rem .3rem; border: none; border-radius: 1rem; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.12); cursor: pointer; font: inherit; }
+.tafelknop strong { font-size: 2rem; color: var(--paars); line-height: 1.1; }
+.tafelknop span { font-size: .8rem; opacity: .7; }
+.alletafels { width: 100%; }
+
+.versie { text-align: center; font-size: .8rem; opacity: .55; margin-top: 1.5rem; }
 .speeltijd { background: rgba(255,255,255,.95); color: #2d2a4a; border-radius: 16px; padding: 10px 16px; font-size: 1.1rem; margin: 4px 0 12px; }
 .speeltijd.op { background: #ffe9a8; }
 .speeltijd a { color: #6c5ce7; font-weight: 700; margin-left: 6px; }
