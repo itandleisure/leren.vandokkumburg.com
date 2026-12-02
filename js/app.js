@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 34;
+export const VERSIE = 35;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -80,15 +80,22 @@ function tweetalig(nl, es, klasse = "opdracht") {
 // Alleen de Spaanse regel, onder een Nederlandse kop.
 const esOnder = (tekst) => `<p class="ondertitel">🇪🇸 ${tekst}</p>`;
 
+// Vlag-emoji (🇳🇱 🇪🇸) toont niet elk apparaat (Windows laat bijv. alleen letters zien); daarom kleine SVG-vlaggen.
+const VLAG_SVG = {
+  "🇳🇱": '<svg class="vlag" viewBox="0 0 9 6" role="img" aria-label="Nederlands"><rect width="9" height="2" fill="#AE1C28"/><rect y="2" width="9" height="2" fill="#fff"/><rect y="4" width="9" height="2" fill="#21468B"/></svg>',
+  "🇪🇸": '<svg class="vlag" viewBox="0 0 9 6" role="img" aria-label="Español"><rect width="9" height="6" fill="#AA151B"/><rect y="1.5" width="9" height="3" fill="#F1BF00"/></svg>',
+};
+const vlaggen = (html) => String(html).replace(/🇳🇱|🇪🇸/g, (v) => VLAG_SVG[v]);
+
 function toon(html) {
-  app.innerHTML = html;
+  app.innerHTML = vlaggen(html);
   window.scrollTo(0, 0);
 }
 
 function melding(html, ms = 1800) {
   const el = document.createElement("div");
   el.className = "melding";
-  el.innerHTML = html;
+  el.innerHTML = vlaggen(html);
   document.body.appendChild(el);
   setTimeout(() => el.remove(), ms);
 }
@@ -563,7 +570,7 @@ function geefSter(kindId) {
 function feestVolBoek(oud, laatste, nieuw, stand) {
   const el = document.createElement("div");
   el.className = "feest";
-  el.innerHTML = `
+  el.innerHTML = vlaggen(`
     <div class="feestkaart">
       <div class="groot-icoon">🎉${laatste}🎉</div>
       <h2>Je stickerboek is vol!</h2>
@@ -573,7 +580,7 @@ function feestVolBoek(oud, laatste, nieuw, stand) {
       ${stand?.beperkt ? `<p>Je hebt nu nog ${minuten(stand.tegoedSec)} speeltijd in Games.</p>` : ""}
       <p>Nieuw boek · Álbum nuevo: <strong>${nieuw.naam}</strong> ${nieuw.stickers.slice(0, 3).join("")}</p>
       <button class="groot" id="feestok">Hoera! · ¡Bien!</button>
-    </div>`;
+    </div>`);
   document.body.appendChild(el);
   [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => piep(f, 0.18), i * 160));
   spreek(boekMinuten() ? `¡Tu álbum está lleno! ${boekMinuten()} minutos más de juegos.` : "¡Tu álbum está lleno!", "es-ES");
@@ -756,7 +763,7 @@ function uitlegBlok(uitleg, beeld = "") {
 }
 
 function toonUitleg(uitleg, beeld, volgende, voorlezen = true) {
-  document.getElementById("uitleg").innerHTML = uitlegBlok(uitleg, beeld);
+  document.getElementById("uitleg").innerHTML = vlaggen(uitlegBlok(uitleg, beeld));
   document.getElementById("volgende").onclick = volgende;
   // Bij rekenen wordt alleen het Spaans voorgelezen; het Nederlands staat er als tekst.
   const lees = () => spreek(uitleg.es, "es-ES");
