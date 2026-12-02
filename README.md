@@ -44,5 +44,7 @@ Eenmalig ingesteld:
 - GitHub → Settings → Pages: *Deploy from a branch*, `main`, map `/ (root)`, custom domain `leren.vandokkumburg.com`, *Enforce HTTPS* aan.
 - DNS bij Zxcs: CNAME-record `leren` → `itandleisure.github.io.`
 
-## Live zetten
+## Live zetten (familie)
+Hoog bij elke wijziging `VERSIE` bovenin `js/app.js` met 1 op; het nummer staat onderaan het beginscherm, zodat je ziet of je de nieuwste versie hebt.
+
 Een push hier stuurt via `.github/workflows/familie.yml` een seintje naar de familie-repo, die de site meteen opnieuw samenstelt (secret `FAMILIE_TOKEN`).

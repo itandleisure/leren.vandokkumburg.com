@@ -17,6 +17,9 @@ const schud = (lijst) => {
   return a;
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
+// Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
+export const VERSIE = 28;
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // ---------- leerlijnen voor lezen ----------
@@ -199,6 +202,7 @@ function schermMenu(kindId) {
         <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
       </button>
     </div>
+    <p class="versie">Leren · versie ${VERSIE}</p>
   `);
   document.getElementById("album").onclick = () => schermAlbum(kindId);
   app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => schermVak(kindId, b.dataset.vak)));

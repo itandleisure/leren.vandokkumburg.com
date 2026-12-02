@@ -179,3 +179,5 @@ a.groot { display: inline-block; text-decoration: none; color: inherit; }
 .tafelknop strong { font-size: 2rem; color: var(--paars); line-height: 1.1; }
 .tafelknop span { font-size: .8rem; opacity: .7; }
 .alletafels { width: 100%; }
+
+.versie { text-align: center; font-size: .8rem; opacity: .55; margin-top: 1.5rem; }
