@@ -49,6 +49,6 @@ Eenmalig ingesteld:
 ## Live zetten (familie)
 `sw.js` is een service worker zonder cache: elk bestand wordt bij de server nagevraagd, dus een nieuwe versie staat meteen op de tablet (geen 10 minuten browsercache).
 
-Hoog bij elke wijziging `VERSIE` bovenin `js/app.js` met 1 op; het nummer staat onderaan het beginscherm, zodat je ziet of je de nieuwste versie hebt.
+Hoog bij elke wijziging `VERSIE` bovenin `js/app.js` met 1 op; het nummer staat onderaan het beginscherm, zodat je ziet of je de nieuwste versie hebt. Ook op het inlogscherm staat het nummer met de knop "Zoek naar updates"; herladen gaat via `?v=<nummer>` zodat de iPhone geen oude pagina pakt. Het nummer staat ook op de tegel Leren op familie.vandokkumburg.com.
 
 Een push hier stuurt via `.github/workflows/familie.yml` een seintje naar de familie-repo, die de site meteen opnieuw samenstelt (secret `FAMILIE_TOKEN`).
