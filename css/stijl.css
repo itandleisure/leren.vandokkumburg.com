@@ -188,3 +188,28 @@ a.groot { display: inline-block; text-decoration: none; color: inherit; }
 /* SVG-vlaggen (in plaats van vlag-emoji, die niet elk apparaat toont) */
 .vlag { display: inline-block; width: 1.35em; height: .9em; vertical-align: -0.08em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
 .spelkaart .icoon .vlag { width: 1.4em; height: .93em; }
+
+/* tafels: som links, groeiend plaatje rechts (onder elkaar op een smal scherm) */
+main:has(.tafelspel) { max-width: 1040px; }
+.tafelspel { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+@media (min-width: 760px) { .tafelspel { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }
+.tafelvraag .woordvak { margin-top: 1rem; }
+.tafelhint { color: #fff; font-weight: 700; font-size: 1.15rem; min-height: 1.5em; }
+.tafelbeeld { background: var(--kaart); border-radius: var(--rand); padding: .8rem; margin-top: 1rem; box-shadow: 0 8px 0 rgba(0,0,0,.12); }
+.tafeltotaal { display: flex; justify-content: space-between; align-items: baseline; padding: 0 .3rem .5rem; color: #636e72; font-weight: 700; }
+.tafeltotaal strong { font-size: 2rem; color: var(--paars); }
+.tafelrijen { display: flex; flex-direction: column; gap: .3rem; }
+.tafelleeg { color: #b2bec3; font-size: 1.1rem; margin: 2rem 0; }
+.tafelrij { display: grid; grid-template-columns: 3.6rem 1fr 2.4rem; align-items: center; gap: .4rem; padding: .15rem .3rem; border-radius: .6rem; }
+.tafelrij.nieuw { background: var(--paars-licht); animation: hup .5s; }
+.tafelrij.spook { opacity: .45; }
+.tafelrij.spook .tbol { background: transparent; border: 2px dashed var(--kleur); animation: none; }
+.rijlabel { font-size: .9rem; color: #636e72; text-align: left; white-space: nowrap; }
+.rijtotaal { font-weight: 800; color: var(--kleur); text-align: right; }
+.rijbollen { display: flex; flex-wrap: nowrap; gap: 3px; }
+.tbol { width: clamp(.9rem, 3.4vw, 1.35rem); aspect-ratio: 1; border-radius: 50%; background: var(--kleur); flex: none; }
+.tbol.vijf { margin-right: .45rem; }
+.tafelrij.nieuw .tbol { animation: plop .35s backwards; animation-delay: var(--d); }
+.leegrij { color: #b2bec3; font-style: italic; font-size: .9rem; }
+.tafellijst { font-size: 1.3rem; line-height: 1.6; min-height: 0; }
+@keyframes plop { from { transform: scale(0); } 70% { transform: scale(1.25); } }

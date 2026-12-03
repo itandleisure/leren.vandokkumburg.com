@@ -206,3 +206,14 @@ export function maakTelvraag(max = 10) {
     },
   };
 }
+
+// Tafels op volgorde (0×t, 1×t … 10×t): drie keuzes, het goede antwoord plus
+// twee die er logisch naast liggen (een stapje van de tafel ernaast of net ernaast).
+export function tafelOpties(i, t) {
+  const antwoord = i * t;
+  const kandidaten = schud([antwoord + t, antwoord - t, antwoord + 1, antwoord - 1, antwoord + 2, antwoord + 10, (i + 1) * (t + 1)]);
+  const set = new Set([antwoord]);
+  for (const k of kandidaten) if (k >= 0 && set.size < 3) set.add(k);
+  for (let k = 1; set.size < 3; k++) set.add(antwoord + k);
+  return schud([...set]);
+}
