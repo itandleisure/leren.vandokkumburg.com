@@ -4,7 +4,7 @@ import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS } from "./klanken.js";
 import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
-import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau } from "./rekenen.js";
+import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 
 const app = document.getElementById("app");
 
@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 36;
+export const VERSIE = 37;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -200,6 +200,13 @@ const VAKKEN = [
           huidig: (kindId) => opslag.voortgang(kindId).rekenNiveau,
           kies: (kindId, nr) => opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: [] }),
         },
+      },
+      {
+        id: "tafels",
+        titel: "Tafels",
+        icoon: "✖️",
+        sub: () => "Kies een tafel en zie hem groeien: 0×6, 1×6 … 10×6",
+        start: (kindId) => tafelsKiezen(kindId),
       },
       {
         id: "rekenrace",
@@ -863,6 +870,120 @@ function verwerkReken(kindId, inEenKeer) {
     if (nr > oud) melding(`🚀 Niveau ${nr}: ${n.naam}<br><small>🇪🇸 ${n.es}</small>`, 2800);
   }
   opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: geschiedenis });
+}
+
+// ---------- Tafels: een tafel op volgorde, met een plaatje dat meegroeit ----------
+// 0×t, 1×t … 10×t, telkens drie keuzes. Naast de som groeit een plaatje: bij elke
+// goede som komt er een rijtje van t bolletjes bij, zodat je de stapjes van +t ziet.
+// Eén ster per som die in één keer goed is.
+const TAFEL_KLEUREN = ["#6c5ce7", "#00b894", "#e17055", "#0984e3", "#fdcb6e", "#e84393", "#00cec9", "#d35400", "#a29bfe", "#55efc4"];
+
+function tafelsKiezen(kindId) {
+  const klaar = opslag.voortgang(kindId).tafelsKlaar || {};
+  const tafels = Array.from({ length: 11 }, (_, i) => i);
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>✖️ Tafels</h1>
+    ${tweetalig("Welke tafel wil je oefenen?", "¿Qué tabla quieres practicar?")}
+    <div class="tafelkeuze">
+      ${tafels.map((t) => `<button class="tafelknop" data-t="${t}"><strong>${t}</strong><span>${klaar[t] ? "⭐".repeat(Math.min(klaar[t], 3)) : "tafel van " + t}</span></button>`).join("")}
+    </div>
+  `);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  app.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => speelTafel(kindId, Number(b.dataset.t))));
+}
+
+// Het plaatje: één rij per stap, met t bolletjes (in groepjes van 5 om makkelijk te tellen).
+function tafelRij(i, t, extra = "") {
+  const bollen = Array.from({ length: t }, (_, k) => `<span class="tbol${k === 4 && t > 5 ? " vijf" : ""}" style="--d:${k * 45}ms"></span>`).join("");
+  return `<div class="tafelrij ${extra}" style="--kleur:${TAFEL_KLEUREN[(i - 1) % TAFEL_KLEUREN.length]}">
+      <span class="rijlabel">${i} × ${t}</span><span class="rijbollen">${bollen || '<span class="leegrij">niks</span>'}</span><span class="rijtotaal">${i * t}</span>
+    </div>`;
+}
+
+function tafelBeeld(stap, t, nieuw = false, spook = false) {
+  const rijen = [];
+  for (let i = 1; i <= stap; i++) rijen.push(tafelRij(i, t, nieuw && i === stap ? "nieuw" : ""));
+  if (spook && stap + 1 <= 10) rijen.push(tafelRij(stap + 1, t, "spook"));
+  const totaal = stap * t;
+  return `
+    <div class="tafeltotaal"><span>${stap === 0 ? "nog niks" : `${stap} ${stap === 1 ? "groepje" : "groepjes"} van ${t}`}</span><strong>${totaal}</strong></div>
+    <div class="tafelrijen">${rijen.join("") || `<p class="tafelleeg">Hier groeit de tafel van ${t}.<br>Er komen er steeds ${t} bij!</p>`}</div>`;
+}
+
+function speelTafel(kindId, t) {
+  let stap = 0, foutloos = true, sterren = 0;
+
+  function vraag(nieuw) {
+    const v = opslag.voortgang(kindId);
+    const opties = tafelOpties(stap, t);
+    toon(`
+      <div class="spelkop">
+        <button class="terug" id="terug">← Stoppen</button>
+        <div><span>Tafel van ${t} · ${stap + 1}/11 · ⭐ ${sterTeller(v)}</span></div>
+      </div>
+      <div class="tafelspel">
+        <div class="tafelvraag">
+          <div class="woordvak"><div class="woord som">${stap} × ${t} = ?</div></div>
+          ${tweetalig("Tik op het goede antwoord.", "Toca la respuesta correcta.")}
+          <div class="opties">${opties.map((n) => `<button class="optie getal" data-n="${n}">${n}</button>`).join("")}</div>
+          <p class="tafelhint" id="hint"></p>
+        </div>
+        <div class="tafelbeeld" id="beeld">${tafelBeeld(stap, t, nieuw)}</div>
+      </div>
+    `);
+    document.getElementById("terug").onclick = () => tafelsKiezen(kindId);
+    let eersteKeer = true;
+    app.querySelectorAll(".getal").forEach((b) => {
+      b.onclick = () => {
+        if (Number(b.dataset.n) === stap * t) {
+          b.classList.add("goed");
+          app.querySelectorAll(".getal").forEach((x) => (x.disabled = true));
+          if (eersteKeer) { geefSter(kindId); sterren++; }
+          piep(660); setTimeout(() => piep(880), 90);
+          spreek(`${stap} por ${t}, ${stap * t}`, "es-ES");
+          const klaar = stap === 10;
+          stap++;
+          document.getElementById("beeld").innerHTML = tafelBeeld(Math.min(stap, 10), t, true);
+          setTimeout(() => (klaar ? einde() : vraag(false)), 1400);
+        } else {
+          b.classList.add("fout");
+          b.disabled = true;
+          eersteKeer = false;
+          foutloos = false;
+          piep(220, 0.15, "sawtooth", 0.05);
+          // Hint: laat zien welk rijtje erbij komt.
+          document.getElementById("beeld").innerHTML = tafelBeeld(stap, t, false, stap > 0 && t > 0);
+          document.getElementById("hint").innerHTML = stap === 0 ? "0 keer iets is altijd 0!" : t === 0 ? "Er komt steeds 0 bij, dus het blijft 0." : `Kijk: er komen er ${t} bij. ${(stap - 1) * t} + ${t} = ?`;
+        }
+      };
+    });
+  }
+
+  function einde() {
+    const v = opslag.voortgang(kindId);
+    const klaar = { ...(v.tafelsKlaar || {}) };
+    klaar[t] = (klaar[t] || 0) + 1;
+    opslag.wijzigVoortgang(kindId, { tafelsKlaar: klaar });
+    const rij = Array.from({ length: 11 }, (_, i) => `${i} × ${t} = <b>${i * t}</b>`).join("<br>");
+    toon(`
+      <h1>🎉 De tafel van ${t}!</h1>
+      ${esOnder(`¡La tabla del ${t}!`)}
+      <div class="tafelspel">
+        <div class="tafelvraag">
+          <div class="woordvak tafellijst">${rij}</div>
+          <p class="teller">${foutloos ? "Alles in één keer goed! · ¡Todo bien a la primera!" : "Goed gedaan! · ¡Muy bien!"}<br>+${sterren} ⭐</p>
+          <button class="groot" id="nog">🔁 Nog een keer</button><br>
+          <button class="link" id="ander">Andere tafel kiezen</button>
+        </div>
+        <div class="tafelbeeld">${tafelBeeld(10, t)}</div>
+      </div>
+    `);
+    document.getElementById("nog").onclick = () => speelTafel(kindId, t);
+    document.getElementById("ander").onclick = () => tafelsKiezen(kindId);
+  }
+
+  vraag(false);
 }
 
 // ---------- Rekenrace: zo veel mogelijk sommen in 60 seconden ----------
