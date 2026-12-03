@@ -213,3 +213,5 @@ main:has(.tafelspel) { max-width: 1040px; }
 .leegrij { color: #b2bec3; font-style: italic; font-size: .9rem; }
 .tafellijst { font-size: 1.3rem; line-height: 1.6; min-height: 0; }
 @keyframes plop { from { transform: scale(0); } 70% { transform: scale(1.25); } }
+.lijstgoed { color: #00a383; }
+.lijstfout { color: var(--rood); }
