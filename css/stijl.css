@@ -200,9 +200,9 @@ main:has(.tafelspel) { max-width: 1040px; }
 .tafeltotaal strong { font-size: 2rem; color: var(--paars); }
 .tafelrijen { display: flex; flex-direction: column; gap: .3rem; }
 .tafelleeg { color: #b2bec3; font-size: 1.1rem; margin: 2rem 0; }
-.tafelrij { display: grid; grid-template-columns: 3.6rem 1fr 2.4rem; align-items: center; gap: .4rem; padding: .15rem .3rem; border-radius: .6rem; }
+.tafelrij { --kleur: var(--paars); display: grid; grid-template-columns: 3.6rem 1fr auto 2.4rem; align-items: center; gap: .4rem; padding: .15rem .3rem; border-radius: .6rem; }
 .tafelrij.nieuw { background: var(--paars-licht); animation: hup .5s; }
-.tafelrij.spook { opacity: .45; }
+.tafelrij.spook .rijlabel, .tafelrij.spook .rijbollen { opacity: .45; }
 .tafelrij.spook .tbol { background: transparent; border: 2px dashed var(--kleur); animation: none; }
 .rijlabel { font-size: .9rem; color: #636e72; text-align: left; white-space: nowrap; }
 .rijtotaal { font-weight: 800; color: var(--kleur); text-align: right; }
@@ -215,3 +215,8 @@ main:has(.tafelspel) { max-width: 1040px; }
 @keyframes plop { from { transform: scale(0); } 70% { transform: scale(1.25); } }
 .lijstgoed { color: #00a383; }
 .lijstfout { color: var(--rood); }
+.pogingen { display: flex; gap: 2px; justify-content: flex-end; flex-wrap: wrap; max-width: 5rem; }
+.poging { width: .85rem; height: .85rem; border-radius: 50%; }
+.poging.goed { background: var(--groen); }
+.poging.fout { background: var(--rood); }
+.tafelrij.spook .rijtotaal { color: #b2bec3; }
