@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 39;
+export const VERSIE = 40;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -107,7 +107,9 @@ function schermGeenInlog() {
     <h1>📖 Leren</h1>
     ${tweetalig("Log eerst in via de familiepagina.", "Primero inicia sesión en la página de la familia.", "uitleg")}
     <a class="groot" href="https://familie.vandokkumburg.com/?terug=${encodeURIComponent(location.href)}">🏠 Naar inloggen</a>
+    ${versieRegel()}
   `);
+  koppelUpdates();
 }
 
 // ---------- vakken en spellen ----------
@@ -249,10 +251,10 @@ function schermMenu(kindId) {
         <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
       </button>
     </div>
-    <p class="versie">Leren · versie ${VERSIE} · <button class="link" id="updates">Zoek naar updates</button></p>
+    ${versieRegel()}
   `);
   document.getElementById("album").onclick = () => schermAlbum(kindId);
-  document.getElementById("updates").onclick = (e) => zoekUpdates(e.target);
+  koppelUpdates();
   app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => schermVak(kindId, b.dataset.vak)));
 }
 
@@ -1183,21 +1185,47 @@ if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location
 }
 
 // ---------- updates ----------
+// Versieregel met knop, onderaan het beginscherm (vak kiezen) en het inlogscherm.
+function versieRegel() {
+  return `<p class="versie">Leren · versie ${VERSIE} · <button class="link" id="updates">Zoek naar updates</button></p>`;
+}
+function koppelUpdates() {
+  const knop = document.getElementById("updates");
+  if (!knop) return;
+  knop.onclick = () => zoekUpdates(knop);
+  // Net herladen voor een nieuwe versie, maar nog steeds de oude? Dan zeggen wat helpt.
+  let doel = 0;
+  try { doel = Number(sessionStorage.getItem("leren.updateDoel")) || 0; sessionStorage.removeItem("leren.updateDoel"); } catch {}
+  if (doel > VERSIE) {
+    knop.textContent = `Versie ${doel} lukte nog niet: sluit de app helemaal en open hem opnieuw`;
+    setTimeout(() => { knop.textContent = "Zoek naar updates"; }, 15000);
+  }
+}
 // "Zoek naar updates": service worker bijwerken, oude caches weg, pagina opnieuw laden.
 async function zoekUpdates(knop) {
   if (knop) { knop.disabled = true; knop.textContent = "Even kijken…"; }
   const nieuwste = await laatsteVersie();
   if (knop && nieuwste && nieuwste <= VERSIE) { knop.textContent = "Je hebt de nieuwste versie ✓"; setTimeout(() => { knop.disabled = false; knop.textContent = "Zoek naar updates"; }, 2500); return; }
-  herlaadNieuw();
+  if (knop) knop.textContent = nieuwste ? `Versie ${nieuwste} ophalen…` : "Opnieuw laden…";
+  herlaadNieuw(nieuwste);
 }
-async function herlaadNieuw() {
+// Herladen via een adres met ?v=<nummer>, zodat de iPhone niet de oude pagina uit zijn eigen geheugen pakt.
+async function herlaadNieuw(n) {
+  try { if (n) sessionStorage.setItem("leren.updateDoel", String(n)); } catch {}
   try {
     const regs = (await navigator.serviceWorker?.getRegistrations()) || [];
     await Promise.all(regs.map((r) => r.update().catch(() => {})));
     if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
   } catch {}
-  location.reload();
+  const u = new URL(location.href);
+  u.searchParams.set("v", String(n || Date.now()));
+  location.replace(u.href);
 }
+// ?v= van een vorige update weer uit de adresbalk halen
+try {
+  const u = new URL(location.href);
+  if (u.searchParams.has("v")) { u.searchParams.delete("v"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
+} catch {}
 // Versienummer van de server (staat in js/app.js), zonder browsercache.
 async function laatsteVersie() {
   try {
@@ -1212,7 +1240,7 @@ if (typeof document !== "undefined" && location.protocol === "https:") {
     const n = await laatsteVersie();
     if (n && n > VERSIE && sessionStorage.getItem("leren.herladenNaar") !== String(n)) {
       sessionStorage.setItem("leren.herladenNaar", String(n));
-      herlaadNieuw();
+      herlaadNieuw(n);
     }
   };
   document.addEventListener("visibilitychange", kijk);
