@@ -5,6 +5,7 @@ import { hakNL, silabasES } from "./hakken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS } from "./klanken.js";
 import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
 import { ALFABET, overtrek } from "./overtrekken.js";
+import { abrirLectura, lecturaSub } from "./leesroute.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 
 const app = document.getElementById("app");
@@ -20,7 +21,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 45;
+export const VERSIE = 47;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -169,6 +170,13 @@ const VAKKEN = [
     titel: "Spaans",
     icoon: "🇪🇸",
     spellen: [
+      {
+        id: "es-lectura",
+        titel: "Aprende a leer",
+        icoon: "📚",
+        sub: (v) => lecturaSub(v),
+        start: (kindId) => abrirLectura({ kindId, app, toon, esc, spreek, spreekReeks, geefSter, melding, tweetalig, opslag, esOuder: magSchuiven(), terug: () => terugNaarVak(kindId) }),
+      },
       leesSpel("es", "leer", "Leer la palabra", "📖"),
       {
         id: "silabas",
