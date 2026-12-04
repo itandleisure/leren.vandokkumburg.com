@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 41;
+export const VERSIE = 42;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
