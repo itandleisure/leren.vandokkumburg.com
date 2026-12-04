@@ -2,8 +2,8 @@ import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, STERREN_PER_STICKER, BONU
 import * as opslag from "./opslag.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
-import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS } from "./klanken.js";
-import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
+import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS, SILABARIO } from "./klanken.js";
+import { ES_WOORDEN, ES_LEESWOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
 import { ALFABET, overtrek } from "./overtrekken.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 
@@ -20,7 +20,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 45;
+export const VERSIE = 48;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -177,6 +177,22 @@ const VAKKEN = [
         sub: () => "Infantil · ¿Con qué sílaba empieza?",
         jongEerst: true,
         start: (kindId) => speelKlanken(kindId, "es"),
+      },
+      {
+        id: "silabario",
+        titel: "MA ME MI MO MU",
+        icoon: "🔠",
+        sub: () => "Infantil · Escucha y toca la sílaba",
+        jongEerst: true,
+        start: (kindId) => silabarioKiezen(kindId),
+      },
+      {
+        id: "palmadas",
+        titel: "Palmadas",
+        icoon: "👏",
+        sub: () => "Infantil · Klap het woord in stukjes",
+        jongEerst: true,
+        start: (kindId) => speelPalmadas(kindId),
       },
       {
         id: "es-overtrekken",
@@ -828,6 +844,238 @@ function verwerkKlank(kindId, soort, inEenKeer) {
     if (nr > oud) melding(`🚀 Knap! Nu met ${soort.niveaus[nr - 1].keuzes} keuzes`, 2500);
   }
   opslag.wijzigVoortgang(kindId, { [nrSleutel]: nr, [gsSleutel]: geschiedenis });
+}
+
+// ---------- Spaans Infantil: MA ME MI MO MU (silabario) ----------
+// Kies een letter. De vijf lettergrepen staan in hoofdletters in beeld (MA ME MI MO MU).
+// Het spel zegt er één ("mi … mi") en het kind tikt de goede tegel. 10 vragen per letter.
+// Een letter die af is krijgt een ster in het overzicht (voortgang: silabarioKlaar).
+const SILABARIO_RONDE = 10;
+const silabarioId = (r) => r.letra || "vocales";
+const silabarioNaam = (r) => r.naam || Object.keys(r.voorbeelden).map((s) => s.toUpperCase()).join(" ");
+const silabarioKlaar = (kindId) => opslag.voortgang(kindId).silabarioKlaar || [];
+
+function silabarioKiezen(kindId) {
+  const klaar = new Set(silabarioKlaar(kindId));
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>🔠 MA ME MI MO MU</h1>
+    ${tweetalig("Kies een letter. Luister en tik op het goede stukje.", "Elige una letra. Escucha y toca la sílaba.")}
+    <div class="silabariokeuze">
+      ${SILABARIO.map((r, i) => `
+        <button class="silabarioknop${klaar.has(silabarioId(r)) ? " klaar" : ""}" data-i="${i}">
+          <strong>${r.letra ? r.letra.toUpperCase() : "A E I O U"}</strong>
+          <span>${r.letra ? silabarioNaam(r) : "vocales"}</span>
+          ${klaar.has(silabarioId(r)) ? '<span class="lettster">⭐</span>' : ""}
+        </button>`).join("")}
+    </div>
+  `);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  app.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => speelSilabario(kindId, Number(b.dataset.i))));
+}
+
+function speelSilabario(kindId, nr) {
+  const reeks = SILABARIO[nr];
+  const grepen = Object.keys(reeks.voorbeelden);
+  // Elke lettergreep twee keer, door elkaar, en nooit twee keer dezelfde achter elkaar.
+  let vragen;
+  do vragen = schud([...grepen, ...grepen]).slice(0, SILABARIO_RONDE);
+  while (vragen.some((g, i) => g === vragen[i - 1]));
+  let vraagNr = 0, goedInEenKeer = 0;
+  let gestopt = false;
+  const later = (f, ms) => setTimeout(() => gestopt || f(), ms);
+
+  const scherm = () => {
+    const v = opslag.voortgang(kindId);
+    toon(`
+      <div class="spelkop">
+        <button class="terug" id="terug">← Terug</button>
+        <div><span class="bolletjes">${vragen.map((_, i) => `<span class="bol ${i < vraagNr ? "klaar" : i === vraagNr ? "nu" : ""}"></span>`).join("")}</span><span>⭐ ${sterTeller(v)}</span></div>
+      </div>
+      <button class="woordvak silabariovraag" id="luister" aria-label="Luister nog eens">
+        <span class="groot-oor">🔊</span>
+        <span class="voorbeeld" id="voorbeeld"></span>
+      </button>
+      ${tweetalig("Welk stukje hoor je?", "¿Qué sílaba oyes?")}
+      <div class="silabariotegels">
+        ${grepen.map((g) => `<button class="optie tegel" data-g="${g}">${g.toUpperCase()}</button>`).join("")}
+      </div>
+    `);
+    document.getElementById("terug").onclick = () => { gestopt = true; silabarioKiezen(kindId); };
+  };
+
+  // Eerst alle vijf voorlezen met de tegel die oplicht (zoals de juf het rijtje opzegt).
+  const rijtje = (klaar) => {
+    const tegels = [...app.querySelectorAll(".tegel")];
+    tegels.forEach((t) => (t.disabled = true));
+    grepen.forEach((g, i) => later(() => {
+      tegels.forEach((t, j) => t.classList.toggle("licht", i === j));
+      spreek(g, "es-ES");
+    }, 300 + i * 900));
+    later(() => {
+      tegels.forEach((t) => { t.classList.remove("licht"); t.disabled = false; });
+      klaar();
+    }, 300 + grepen.length * 900);
+  };
+
+  const vraag = () => {
+    if (vraagNr >= vragen.length) return einde();
+    scherm();
+    const g = vragen[vraagNr];
+    const zeg = () => spreekTweeKeer(g, 1200, "es-ES");
+    document.getElementById("luister").onclick = zeg;
+    let eersteKeer = true;
+    app.querySelectorAll(".tegel").forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.g === g) {
+          b.classList.add("goed");
+          app.querySelectorAll(".tegel").forEach((x) => (x.disabled = true));
+          if (eersteKeer) { geefSter(kindId); goedInEenKeer++; }
+          const [woord, plaatje] = reeks.voorbeelden[g];
+          const rest = woord.slice(g.length);
+          document.getElementById("voorbeeld").innerHTML = `${plaatje} <b>${esc(woord.slice(0, g.length).toUpperCase())}</b>${esc(rest.toUpperCase())}`;
+          spreekReeks([["¡Muy bien!", "es-ES"], [`${g}, de ${woord}`, "es-ES"]]);
+          vraagNr++;
+          later(vraag, 2600);
+        } else {
+          b.classList.add("fout");
+          b.disabled = true;
+          eersteKeer = false;
+          zeg();
+        }
+      };
+    });
+    if (vraagNr === 0) rijtje(zeg);
+    else zeg();
+  };
+
+  const einde = () => {
+    const klaar = silabarioKlaar(kindId);
+    if (!klaar.includes(silabarioId(reeks))) opslag.wijzigVoortgang(kindId, { silabarioKlaar: [...klaar, silabarioId(reeks)] });
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => piep(f, 0.15), i * 120));
+    const volgende = nr + 1 < SILABARIO.length ? nr + 1 : null;
+    toon(`
+      <h1>🎉 ¡Muy bien!</h1>
+      <div class="woordvak"><div class="woord">${silabarioNaam(reeks)}</div></div>
+      ${tweetalig(`${goedInEenKeer} van de ${vragen.length} in één keer goed`, `${goedInEenKeer} de ${vragen.length} a la primera`, "teller")}
+      ${volgende !== null ? `<button class="groot" id="volgende">Siguiente: ${silabarioNaam(SILABARIO[volgende])} ➜</button><br>` : ""}
+      <button class="link" id="nog">🔁 Otra vez</button>
+      <button class="link" id="kies">Elegir letra</button>
+    `);
+    spreek("¡Muy bien!", "es-ES");
+    if (volgende !== null) document.getElementById("volgende").onclick = () => speelSilabario(kindId, volgende);
+    document.getElementById("nog").onclick = () => speelSilabario(kindId, nr);
+    document.getElementById("kies").onclick = () => silabarioKiezen(kindId);
+  };
+
+  vraag();
+}
+
+// ---------- Spaans Infantil: palmadas (woorden in lettergrepen klappen) ----------
+// Je ziet een plaatje en hoort het woord. Tik op 👏 bij elk stukje (ca-sa = 2 keer) en druk op Listo.
+// Goed: de lettergrepen verschijnen en worden voorgelezen. Fout: het spel klapt het één keer voor.
+const KLAP_WOORDEN = ES_LEESWOORDEN.map((w) => ({ ...w, delen: silabasES(w.es) })).filter((w) => w.delen.length <= 4);
+const KLAP_AANTALLEN = [1, 2, 2, 3, 3, 4]; // vaker 2 en 3 lettergrepen, soms 1 of 4
+
+// Een klapgeluidje: een kort ruisje.
+function klap() {
+  try {
+    const ctx = (piep.ctx = piep.ctx || new (window.AudioContext || window.webkitAudioContext)());
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
+    const bron = ctx.createBufferSource(), g = ctx.createGain();
+    g.gain.value = 0.5;
+    bron.buffer = buf; bron.connect(g); g.connect(ctx.destination); bron.start();
+  } catch (e) { /* geen geluid beschikbaar */ }
+}
+
+function speelPalmadas(kindId) {
+  const v = opslag.voortgang(kindId);
+  const aantal = willekeurig(KLAP_AANTALLEN);
+  const w = kiesVers(KLAP_WOORDEN.filter((x) => x.delen.length === aantal), (x) => x.es, recentES(kindId));
+  zagES(kindId, w.es);
+  let geklapt = 0, eersteKeer = true, bezig = false;
+
+  toon(`
+    <div class="spelkop">
+      <button class="terug" id="terug">← Stoppen</button>
+      <div><span>⭐ ${sterTeller(v)}</span></div>
+    </div>
+    <button class="woordvak klankplaatje" id="luister" aria-label="Luister nog eens">
+      <span class="plaatje">${w.plaatje}</span>
+      <span class="luister">🔊</span>
+    </button>
+    ${tweetalig("Klap het woord! Tik op de handen bij elk stukje.", "¡Da una palmada en cada sílaba!")}
+    <div class="klaprij" id="klaprij"></div>
+    <button class="klapknop" id="klap" aria-label="Klap">👏</button>
+    <div class="klapknoppen">
+      <button class="link verborgen" id="opnieuw">🔁 Opnieuw · Otra vez</button>
+      <button class="groot verborgen" id="listo">✔️ Listo</button>
+    </div>
+  `);
+  const rij = document.getElementById("klaprij"), klapKnop = document.getElementById("klap");
+  const listo = document.getElementById("listo"), opnieuw = document.getElementById("opnieuw");
+  const zegWoord = () => spreek(w.es, "es-ES");
+  const later = (f, ms) => setTimeout(() => app.contains(rij) && f(), ms); // niet meer als het kind al weg is
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  document.getElementById("luister").onclick = () => bezig || zegWoord();
+  zegWoord();
+
+  const leeg = () => {
+    geklapt = 0;
+    rij.innerHTML = "";
+    listo.classList.add("verborgen");
+    opnieuw.classList.add("verborgen");
+  };
+
+  klapKnop.onclick = () => {
+    if (bezig || geklapt >= 8) return;
+    klap();
+    geklapt++;
+    rij.insertAdjacentHTML("beforeend", `<span class="klaphand">👏</span>`);
+    klapKnop.classList.remove("tik"); void klapKnop.offsetWidth; klapKnop.classList.add("tik");
+    listo.classList.remove("verborgen");
+    opnieuw.classList.remove("verborgen");
+  };
+  opnieuw.onclick = () => bezig || leeg();
+
+  // Het woord voorklappen: per lettergreep een klap, een tegel en de lettergreep hardop.
+  const voorklappen = (klaar) => {
+    bezig = true;
+    rij.innerHTML = "";
+    w.delen.forEach((d, i) => later(() => {
+      klap();
+      rij.insertAdjacentHTML("beforeend", `<span class="klapgreep">${esc(d.toUpperCase())}</span>`);
+      spreek(d, "es-ES");
+    }, 400 + i * 1000));
+    later(() => { spreek(w.es, "es-ES"); bezig = false; klaar(); }, 400 + w.delen.length * 1000 + 200);
+  };
+
+  listo.onclick = () => {
+    if (bezig) return;
+    listo.classList.add("verborgen");
+    opnieuw.classList.add("verborgen");
+    if (geklapt === aantal) {
+      if (eersteKeer) geefSter(kindId);
+      klapKnop.disabled = true;
+      voorklappen(() => {
+        melding(`${w.plaatje} ${w.delen.map((d) => esc(d.toUpperCase())).join("-")} = ${aantal} 👏`, 1800);
+        later(() => speelPalmadas(kindId), 2000);
+      });
+    } else {
+      eersteKeer = false;
+      rij.classList.add("fout");
+      spreek("Escucha", "es-ES");
+      later(() => {
+        rij.classList.remove("fout");
+        voorklappen(() => later(() => {
+          leeg();
+          spreek("¡Ahora tú!", "es-ES");
+        }, 1200));
+      }, 900);
+    }
+  };
 }
 
 // ---------- Letters overtrekken ----------
