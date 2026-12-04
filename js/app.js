@@ -1,6 +1,6 @@
 import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
-import { spreek, spreekReeks, spreekTweeKeer, kanSpreken, kanLuisteren, luister as luisterNaar, stopLuisteren } from "./spraak.js";
+import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS } from "./klanken.js";
 import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
@@ -20,7 +20,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 44;
+export const VERSIE = 45;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -484,7 +484,6 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
       ${hakken && hakken.delen.length > 1 ? `<button class="link hakknop" id="hakken">✂️ Hakken en plakken · Separar y juntar</button>` : ""}
-      ${zin ? "" : kanLuisteren() ? `<button class="zegknop" id="zeg">🎤 Zeg het woord · Di la palabra</button><p class="zeguitslag" id="zeguitslag"></p>` : `<p class="zeguitslag bezig">🎤 Zelf inspreken werkt in Chrome, Edge of Safari, niet in deze browser.</p>`}
     </div>
     ${zin ? tweetalig("Welk plaatje past bij de zin?", "¿Qué dibujo va con la frase?") : tweetalig("Welk plaatje hoort bij het woord?", "¿Qué dibujo va con la palabra?")}
     <div class="opties">
@@ -492,10 +491,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     </div>
     <button class="link verborgen" id="luister">🔊 Luister</button>
   `);
-  document.getElementById("terug").onclick = () => {
-    stopLuisteren();
-    onTerug();
-  };
+  document.getElementById("terug").onclick = onTerug;
 
   const woordEl = document.getElementById("woord");
   const nogEl = document.getElementById("nogeens");
@@ -514,9 +510,6 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
   const hakKnop = document.getElementById("hakken");
   if (hakKnop) hakKnop.onclick = () => hakEnPlak(woordEl, vraag.goed.nl, hakken, taal);
 
-  const zegKnop = document.getElementById("zeg");
-  if (zegKnop) zegKnop.onclick = () => zegHetWoord(zegKnop, woordEl, vraag.goed.nl, taal);
-
   const luister = document.getElementById("luister");
   luister.onclick = () => spreek(vraag.goed.nl, taal);
   if (voorlezen) {
@@ -529,7 +522,6 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     b.onclick = () => {
       const keuze = vraag.opties[Number(b.dataset.i)];
       if (keuze === vraag.goed) {
-        stopLuisteren();
         b.classList.add("goed");
         woordEl.classList.remove("weg");
         app.querySelectorAll(".optie").forEach((x) => (x.disabled = true));
@@ -545,52 +537,6 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       }
     };
   });
-}
-
-// Zelf inspreken: het kind tikt op 🎤 en zegt het woord hardop. De browser luistert en we
-// kijken of het klopt. Goed: het woord wordt groen. Niet goed: we laten zien wat we hoorden
-// en lezen het woord voor, zodat het kind het nog eens kan proberen.
-async function zegHetWoord(knop, woordEl, woord, taal) {
-  const uitslag = document.getElementById("zeguitslag");
-  const zet = (klasse, tekst) => {
-    uitslag.className = `zeguitslag ${klasse}`;
-    uitslag.textContent = tekst;
-  };
-  knop.disabled = true;
-  knop.classList.add("luistert");
-  knop.textContent = "⏳ Microfoon aanzetten…";
-  zet("", "");
-  const { goed, gehoord, fout } = await luisterNaar(woord, taal, (stap, tekst) => {
-    if (!knop.isConnected) return;
-    if (stap === "aan") knop.textContent = "🎙️ Zeg het nu! · ¡Dilo ahora!";
-    if (stap === "geluid") knop.textContent = "👂 Ik hoor je… · Te escucho…";
-    if (stap === "tussen") zet("bezig", `Ik hoor: "${tekst}"`);
-  });
-  if (!knop.isConnected) return; // al naar de volgende vraag
-  knop.disabled = false;
-  knop.classList.remove("luistert");
-  knop.textContent = "🎤 Nog een keer · Otra vez";
-  if (goed) {
-    woordEl.classList.remove("weg");
-    woordEl.classList.add("gezegd");
-    zet("goed", `🎉 Goed gezegd! · ¡Bien dicho! (ik hoorde "${gehoord}")`);
-    return;
-  }
-  const UITLEG = {
-    "geen-toegang": "De microfoon mag niet aan. Sta de microfoon toe voor deze site (in Safari: aA-knopje → Website-instellingen → Microfoon).",
-    "geen-dienst": "Spraakherkenning staat uit. Op iPhone/iPad: Instellingen → Siri → zet Siri of Dicteren aan. Werkt het nog niet, open de site dan in Safari of Chrome in plaats van vanaf het beginscherm.",
-    "geen-microfoon": "Ik vind geen microfoon. Is er een microfoon aangesloten en niet in gebruik door een andere app?",
-    "geen-internet": "Spraakherkenning heeft internet nodig. Controleer de verbinding en probeer nog eens.",
-    "geen-taal": "Deze browser kan deze taal niet verstaan. Probeer Chrome of Safari.",
-    "kan-niet": "Deze browser kan niet luisteren. Probeer Chrome of Safari.",
-  };
-  if (UITLEG[fout]) return zet("fout", UITLEG[fout]);
-  if (!gehoord) {
-    zet("fout", "Ik hoorde niks. Tik op 🎤, wacht tot er \"Zeg het nu!\" staat en zeg het woord.");
-    return;
-  }
-  zet("fout", `Ik hoorde "${gehoord}". Luister en probeer nog eens!`);
-  spreek(woord, taal);
 }
 
 // Laat het woord in stukjes zien (hakken), lees de stukjes voor, en schuif ze daarna
