@@ -19,7 +19,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 40;
+export const VERSIE = 41;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -224,14 +224,94 @@ const VAKKEN = [
 let huidigVak = null;
 const terugNaarVak = (kindId) => (huidigVak ? schermVak(kindId, huidigVak) : schermMenu(kindId));
 
+// ---------- volgorde van de blokjes (door ouders aan te passen) ----------
+// Per apparaat bewaard in localStorage: { menu: ["reken", "nl", ...], reken: ["tafels", ...] }.
+// Blokjes die er later bijkomen en nog niet in de bewaarde lijst staan, komen achteraan.
+const VOLGORDE_SLEUTEL = "leren.volgorde";
+function bewaardeVolgorde(scherm) {
+  try { return (JSON.parse(localStorage.getItem(VOLGORDE_SLEUTEL)) || {})[scherm] || null; } catch { return null; }
+}
+function bewaarVolgorde(scherm, ids) {
+  let alles = {};
+  try { alles = JSON.parse(localStorage.getItem(VOLGORDE_SLEUTEL)) || {}; } catch {}
+  alles[scherm] = ids;
+  try { localStorage.setItem(VOLGORDE_SLEUTEL, JSON.stringify(alles)); } catch {}
+}
+function opVolgorde(scherm, items) {
+  const lijst = bewaardeVolgorde(scherm);
+  if (!lijst) return items;
+  const plek = (id) => { const i = lijst.indexOf(id); return i < 0 ? lijst.length : i; };
+  return items.map((x, i) => [x, i]).sort((a, b) => plek(a[0].id) - plek(b[0].id) || a[1] - b[1]).map(([x]) => x);
+}
+const magSchuiven = () => ingelogd?.rol === "ouder";
+
+// Schuifstand: de kaarten in `bak` kun je verslepen (muis of vinger) of met ◀ ▶ een plekje opschuiven.
+// Bij "Klaar" wordt de nieuwe volgorde bewaard en het scherm opnieuw getekend.
+function schuifKnop() {
+  if (!magSchuiven()) return "";
+  return `<button class="link schuifknop" id="schuifknop">✏️ Volgorde aanpassen</button>`;
+}
+function koppelSchuiven(scherm, teken) {
+  const knop = document.getElementById("schuifknop");
+  if (!knop) return;
+  const bak = app.querySelector(".spellen");
+  knop.onclick = () => {
+    if (bak.classList.contains("schuiven")) {
+      bewaarVolgorde(scherm, [...bak.querySelectorAll("[data-id]")].map((k) => k.dataset.id));
+      melding("✅ Volgorde bewaard", 1200);
+      return teken();
+    }
+    bak.classList.add("schuiven");
+    knop.textContent = "✓ Klaar, volgorde bewaren";
+    knop.insertAdjacentHTML("beforebegin", `<p class="teller schuifuitleg">Sleep de blokjes naar hun plek, of tik op ◀ ▶.</p>`);
+    bak.querySelectorAll("[data-id]").forEach((kaart) => {
+      kaart.disabled = false;
+      kaart.insertAdjacentHTML("afterbegin", `<span class="schuifpijlen"><span class="pijl" data-r="-1">◀</span><span class="pijl" data-r="1">▶</span></span>`);
+    });
+    bak.addEventListener("click", (e) => {
+      const pijl = e.target.closest(".pijl");
+      if (!pijl) return;
+      const kaart = pijl.closest("[data-id]");
+      if (pijl.dataset.r === "-1" && kaart.previousElementSibling) bak.insertBefore(kaart, kaart.previousElementSibling);
+      if (pijl.dataset.r === "1" && kaart.nextElementSibling) bak.insertBefore(kaart.nextElementSibling, kaart);
+    });
+    let sleep = null;
+    bak.addEventListener("pointerdown", (e) => {
+      const kaart = e.target.closest("[data-id]");
+      if (!kaart || e.target.closest(".pijl")) return;
+      sleep = kaart;
+      kaart.classList.add("sleept");
+      kaart.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    });
+    bak.addEventListener("pointermove", (e) => {
+      if (!sleep) return;
+      const onder = document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest?.("[data-id]")).find((k) => k && k !== sleep && bak.contains(k));
+      if (!onder) return;
+      const kaarten = [...bak.children];
+      if (kaarten.indexOf(onder) > kaarten.indexOf(sleep)) onder.after(sleep); else onder.before(sleep);
+    });
+    const los = () => { sleep?.classList.remove("sleept"); sleep = null; };
+    bak.addEventListener("pointerup", los);
+    bak.addEventListener("pointercancel", los);
+  };
+}
+const inSchuifstand = () => !!app.querySelector(".spellen.schuiven");
+
 // ---------- scherm: vak kiezen ----------
 function schermMenu(kindId) {
   huidigVak = null;
   const k = opslag.kind(kindId);
   const v = opslag.voortgang(kindId);
-  const kaarten = VAKKEN.map(
-    (vak) => `
-      <button class="spelkaart vakkaart" data-vak="${vak.id}" ${vak.binnenkort ? "disabled" : ""}>
+  const blokken = opVolgorde("menu", [...VAKKEN, { id: "album" }]);
+  const kaarten = blokken.map(
+    (vak) => vak.id === "album" ? `
+      <button class="spelkaart" id="album" data-id="album">
+        <span class="icoon">🏅</span>
+        <span class="titel">Stickerboek</span>
+        <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
+      </button>` : `
+      <button class="spelkaart vakkaart" data-vak="${vak.id}" data-id="${vak.id}" ${vak.binnenkort ? "disabled" : ""}>
         <span class="icoon">${vak.icoon}</span>
         <span class="titel">${vak.titel}</span>
         <span class="sub">${vak.binnenkort ? "Komt binnenkort" : `${vak.spellen.length} ${vak.spellen.length === 1 ? "spel" : "spellen"}`}</span>
@@ -245,17 +325,14 @@ function schermMenu(kindId) {
     ${tweetalig("Wat wil je leren?", "¿Qué quieres aprender?")}
     <div class="spellen">
       ${kaarten}
-      <button class="spelkaart" id="album">
-        <span class="icoon">🏅</span>
-        <span class="titel">Stickerboek</span>
-        <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
-      </button>
     </div>
+    ${schuifKnop()}
     ${versieRegel()}
   `);
-  document.getElementById("album").onclick = () => schermAlbum(kindId);
+  document.getElementById("album").onclick = () => inSchuifstand() || schermAlbum(kindId);
   koppelUpdates();
-  app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => schermVak(kindId, b.dataset.vak)));
+  koppelSchuiven("menu", () => schermMenu(kindId));
+  app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => inSchuifstand() || schermVak(kindId, b.dataset.vak)));
 }
 
 // ---------- scherm: spellen binnen een vak ----------
@@ -265,7 +342,8 @@ function schermVak(kindId, vakId) {
   const v = opslag.voortgang(kindId);
   const vak = VAKKEN.find((x) => x.id === vakId);
   let spellen = vak.spellen;
-  if (k.leeftijd < 6) spellen = [...spellen.filter((s) => s.jongEerst), ...spellen.filter((s) => !s.jongEerst)];
+  if (bewaardeVolgorde(vakId)) spellen = opVolgorde(vakId, spellen);
+  else if (k.leeftijd < 6) spellen = [...spellen.filter((s) => s.jongEerst), ...spellen.filter((s) => !s.jongEerst)];
   toon(`
     <button class="terug" id="terug">← Vakken</button>
     <h1>${vak.icoon} ${vak.titel}</h1>
@@ -274,7 +352,7 @@ function schermVak(kindId, vakId) {
       ${spellen
         .map(
           (s) => `
-      <button class="spelkaart" data-spel="${s.id}">
+      <button class="spelkaart" data-spel="${s.id}" data-id="${s.id}">
         <span class="icoon">${s.icoon}</span>
         <span class="titel">${s.titel}</span>
         <span class="sub">${s.sub(v)}</span>
@@ -282,6 +360,7 @@ function schermVak(kindId, vakId) {
         )
         .join("")}
     </div>
+    ${schuifKnop()}
     <div class="niveaulinks">
       ${spellen
         .filter((s) => s.niveaus)
@@ -290,7 +369,8 @@ function schermVak(kindId, vakId) {
     </div>
   `);
   document.getElementById("terug").onclick = () => schermMenu(kindId);
-  app.querySelectorAll("[data-spel]").forEach((b) => (b.onclick = () => vak.spellen.find((s) => s.id === b.dataset.spel).start(kindId)));
+  koppelSchuiven(vakId, () => schermVak(kindId, vakId));
+  app.querySelectorAll("[data-spel]").forEach((b) => (b.onclick = () => inSchuifstand() || vak.spellen.find((s) => s.id === b.dataset.spel).start(kindId)));
   app.querySelectorAll("[data-niveaus]").forEach(
     (b) => (b.onclick = () => schermNiveaus(kindId, vakId, vak.spellen.find((s) => s.id === b.dataset.niveaus)))
   );
