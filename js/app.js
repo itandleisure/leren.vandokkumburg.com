@@ -1,6 +1,6 @@
 import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
-import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
+import { spreek, spreekReeks, spreekTweeKeer, kanSpreken, kanLuisteren, luister as luisterNaar, stopLuisteren } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS } from "./klanken.js";
 import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
@@ -20,7 +20,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 43;
+export const VERSIE = 44;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -484,6 +484,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
       ${hakken && hakken.delen.length > 1 ? `<button class="link hakknop" id="hakken">✂️ Hakken en plakken · Separar y juntar</button>` : ""}
+      ${!zin && kanLuisteren() ? `<button class="zegknop" id="zeg">🎤 Zeg het woord · Di la palabra</button><p class="zeguitslag" id="zeguitslag"></p>` : ""}
     </div>
     ${zin ? tweetalig("Welk plaatje past bij de zin?", "¿Qué dibujo va con la frase?") : tweetalig("Welk plaatje hoort bij het woord?", "¿Qué dibujo va con la palabra?")}
     <div class="opties">
@@ -491,7 +492,10 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     </div>
     <button class="link verborgen" id="luister">🔊 Luister</button>
   `);
-  document.getElementById("terug").onclick = onTerug;
+  document.getElementById("terug").onclick = () => {
+    stopLuisteren();
+    onTerug();
+  };
 
   const woordEl = document.getElementById("woord");
   const nogEl = document.getElementById("nogeens");
@@ -510,6 +514,9 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
   const hakKnop = document.getElementById("hakken");
   if (hakKnop) hakKnop.onclick = () => hakEnPlak(woordEl, vraag.goed.nl, hakken, taal);
 
+  const zegKnop = document.getElementById("zeg");
+  if (zegKnop) zegKnop.onclick = () => zegHetWoord(zegKnop, woordEl, vraag.goed.nl, taal);
+
   const luister = document.getElementById("luister");
   luister.onclick = () => spreek(vraag.goed.nl, taal);
   if (voorlezen) {
@@ -522,6 +529,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     b.onclick = () => {
       const keuze = vraag.opties[Number(b.dataset.i)];
       if (keuze === vraag.goed) {
+        stopLuisteren();
         b.classList.add("goed");
         woordEl.classList.remove("weg");
         app.querySelectorAll(".optie").forEach((x) => (x.disabled = true));
@@ -537,6 +545,37 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       }
     };
   });
+}
+
+// Zelf inspreken: het kind tikt op 🎤 en zegt het woord hardop. De browser luistert en we
+// kijken of het klopt. Goed: het woord wordt groen. Niet goed: we laten zien wat we hoorden
+// en lezen het woord voor, zodat het kind het nog eens kan proberen.
+async function zegHetWoord(knop, woordEl, woord, taal) {
+  const uitslag = document.getElementById("zeguitslag");
+  knop.disabled = true;
+  knop.classList.add("luistert");
+  knop.textContent = "👂 Ik luister… · Escucho…";
+  uitslag.className = "zeguitslag";
+  uitslag.textContent = "";
+  const { goed, gehoord, fout } = await luisterNaar(woord, taal);
+  if (!knop.isConnected) return; // al naar de volgende vraag
+  knop.disabled = false;
+  knop.classList.remove("luistert");
+  knop.textContent = "🎤 Nog een keer · Otra vez";
+  if (fout === "geen-toegang") {
+    uitslag.textContent = "De microfoon mag niet aan. Zet hem aan in de instellingen van de browser.";
+    return;
+  }
+  if (goed) {
+    woordEl.classList.remove("weg");
+    woordEl.classList.add("gezegd");
+    uitslag.classList.add("goed");
+    uitslag.innerHTML = vlaggen("🎉 Goed gezegd! · ¡Bien dicho!");
+    return;
+  }
+  uitslag.classList.add("fout");
+  uitslag.textContent = gehoord ? `Ik hoorde "${gehoord}". Luister en probeer nog eens!` : "Ik hoorde niks. Zeg het wat harder!";
+  spreek(woord, taal);
 }
 
 // Laat het woord in stukjes zien (hakken), lees de stukjes voor, en schuif ze daarna
