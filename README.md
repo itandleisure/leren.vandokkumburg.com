@@ -31,6 +31,21 @@ Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje
 
 Woorden en zinnen staan in `js/woorden.js`, klanken en sílabas in `js/klanken.js`, sommen in `js/rekenen.js`.
 
+## Menselijke stemmen (ElevenLabs)
+
+Woorden, letters, zinnen en uitleg worden voorgelezen met een opgenomen menselijke stem uit `geluid/`. Elke tekst wordt één keer omgezet naar een mp3, dus luisteren kost niets. Staat een tekst er (nog) niet bij, dan leest de browser hem zelf voor zoals vroeger.
+
+- `gereedschap/teksten.mjs` verzamelt alle voorleesteksten uit de woordenlijsten, belangrijkste eerst (woorden, letters, lettergrepen, tafels, zinnen, uitleg bij sommen). De sommen tot 100 (niveau 5 en 7) zijn duizenden verschillende zinnen; die leest de browser voor.
+- `gereedschap/maak-stemmen.mjs` maakt de ontbrekende mp3's en houdt `geluid/lijst.json` bij. Kiest zelf een veelgebruikte Nederlandse stem (nl-NL) en een stem uit Spanje (es-ES) uit de ElevenLabs-bibliotheek.
+- De workflow **Stemmen maken** draait vanzelf als de woordenlijsten veranderen, en elke maandag om af te maken wat vorige keer niet meer in het maandtegoed paste. Alles samen is ongeveer 39.000 tekens; het Starter-abonnement geeft 30.000 per maand.
+
+Eenmalig instellen:
+1. ElevenLabs → **Developers → API Keys** → *Create API key*. Geef hem toegang tot *Text to Speech* en *Voices* (lezen en schrijven) en *User* (lezen). Kopieer de sleutel.
+2. GitHub → deze repo → **Settings → Secrets and variables → Actions → New repository secret**. Naam `ELEVENLABS_API_KEY`, waarde: de sleutel.
+3. GitHub → **Actions → Stemmen maken → Run workflow**. Na een paar minuten staan de stemmen live.
+
+Andere stem? Kies er een in de ElevenLabs Voice Library, kopieer de voice ID en zet hem bij **Settings → Secrets and variables → Actions → Variables** als `ELEVENLABS_STEM_NL` of `ELEVENLABS_STEM_ES`. Bij de volgende ronde wordt alles opnieuw gemaakt met die stem (dat kost weer tegoed).
+
 ## Lokaal draaien
 
 Gewone HTML, CSS en JavaScript, zonder build-stap. Omdat de scripts modules zijn, moet je het via een webserver openen (niet door dubbelklikken):

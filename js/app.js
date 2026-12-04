@@ -20,7 +20,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 45;
+export const VERSIE = 46;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -803,7 +803,7 @@ function speelKlanken(kindId, soortId, recent = []) {
       if (b.dataset.l === letter) {
         b.classList.add("goed");
         app.querySelectorAll(".letter").forEach((x) => (x.disabled = true));
-        spreek(`${soort.goed} ${woord.w}`, soort.taal);
+        spreekReeks([[soort.goed, soort.taal], [woord.w, soort.taal]]);
         verwerkKlank(kindId, soort, eersteKeer);
         setTimeout(() => speelKlanken(kindId, soortId, [...recent, letter].slice(-4)), 1800);
       } else {
