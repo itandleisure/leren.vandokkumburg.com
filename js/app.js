@@ -484,7 +484,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
       ${hakken && hakken.delen.length > 1 ? `<button class="link hakknop" id="hakken">✂️ Hakken en plakken · Separar y juntar</button>` : ""}
-      ${!zin && kanLuisteren() ? `<button class="zegknop" id="zeg">🎤 Zeg het woord · Di la palabra</button><p class="zeguitslag" id="zeguitslag"></p>` : ""}
+      ${zin ? "" : kanLuisteren() ? `<button class="zegknop" id="zeg">🎤 Zeg het woord · Di la palabra</button><p class="zeguitslag" id="zeguitslag"></p>` : `<p class="zeguitslag bezig">🎤 Zelf inspreken werkt in Chrome, Edge of Safari, niet in deze browser.</p>`}
     </div>
     ${zin ? tweetalig("Welk plaatje past bij de zin?", "¿Qué dibujo va con la frase?") : tweetalig("Welk plaatje hoort bij het woord?", "¿Qué dibujo va con la palabra?")}
     <div class="opties">
@@ -552,29 +552,44 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
 // en lezen het woord voor, zodat het kind het nog eens kan proberen.
 async function zegHetWoord(knop, woordEl, woord, taal) {
   const uitslag = document.getElementById("zeguitslag");
+  const zet = (klasse, tekst) => {
+    uitslag.className = `zeguitslag ${klasse}`;
+    uitslag.textContent = tekst;
+  };
   knop.disabled = true;
   knop.classList.add("luistert");
-  knop.textContent = "👂 Ik luister… · Escucho…";
-  uitslag.className = "zeguitslag";
-  uitslag.textContent = "";
-  const { goed, gehoord, fout } = await luisterNaar(woord, taal);
+  knop.textContent = "⏳ Microfoon aanzetten…";
+  zet("", "");
+  const { goed, gehoord, fout } = await luisterNaar(woord, taal, (stap, tekst) => {
+    if (!knop.isConnected) return;
+    if (stap === "aan") knop.textContent = "🎙️ Zeg het nu! · ¡Dilo ahora!";
+    if (stap === "geluid") knop.textContent = "👂 Ik hoor je… · Te escucho…";
+    if (stap === "tussen") zet("bezig", `Ik hoor: "${tekst}"`);
+  });
   if (!knop.isConnected) return; // al naar de volgende vraag
   knop.disabled = false;
   knop.classList.remove("luistert");
   knop.textContent = "🎤 Nog een keer · Otra vez";
-  if (fout === "geen-toegang") {
-    uitslag.textContent = "De microfoon mag niet aan. Zet hem aan in de instellingen van de browser.";
-    return;
-  }
   if (goed) {
     woordEl.classList.remove("weg");
     woordEl.classList.add("gezegd");
-    uitslag.classList.add("goed");
-    uitslag.innerHTML = vlaggen("🎉 Goed gezegd! · ¡Bien dicho!");
+    zet("goed", `🎉 Goed gezegd! · ¡Bien dicho! (ik hoorde "${gehoord}")`);
     return;
   }
-  uitslag.classList.add("fout");
-  uitslag.textContent = gehoord ? `Ik hoorde "${gehoord}". Luister en probeer nog eens!` : "Ik hoorde niks. Zeg het wat harder!";
+  const UITLEG = {
+    "geen-toegang": "De microfoon mag niet aan. Sta de microfoon toe voor deze site (in Safari: aA-knopje → Website-instellingen → Microfoon).",
+    "geen-dienst": "Spraakherkenning staat uit. Op iPhone/iPad: Instellingen → Siri → zet Siri of Dicteren aan. Werkt het nog niet, open de site dan in Safari of Chrome in plaats van vanaf het beginscherm.",
+    "geen-microfoon": "Ik vind geen microfoon. Is er een microfoon aangesloten en niet in gebruik door een andere app?",
+    "geen-internet": "Spraakherkenning heeft internet nodig. Controleer de verbinding en probeer nog eens.",
+    "geen-taal": "Deze browser kan deze taal niet verstaan. Probeer Chrome of Safari.",
+    "kan-niet": "Deze browser kan niet luisteren. Probeer Chrome of Safari.",
+  };
+  if (UITLEG[fout]) return zet("fout", UITLEG[fout]);
+  if (!gehoord) {
+    zet("fout", "Ik hoorde niks. Tik op 🎤, wacht tot er \"Zeg het nu!\" staat en zeg het woord.");
+    return;
+  }
+  zet("fout", `Ik hoorde "${gehoord}". Luister en probeer nog eens!`);
   spreek(woord, taal);
 }
 
