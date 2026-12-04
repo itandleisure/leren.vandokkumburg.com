@@ -24,6 +24,8 @@ De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per
 - **Rekenen → Rekenrace** (uit Games): zo veel mogelijk sommen in 60 seconden, plus/min tot 20, tafels (per tafel 0 t/m 10 of alles door elkaar) of mix tot 100. Drie goed op rij = dubbele punten, record per soort, elke 5 punten een ster
 - **Rekenen → Sommen**: 9 niveaus van plus tot 10 (groep 3 / 1º) tot deeltafels (groep 6 / 4º). Na elk antwoord uitleg in 🇳🇱 en 🇪🇸, voorgelezen in beide talen
 
+**✏️ Volgorde aanpassen** (alleen voor ouders, onder de blokjes op het beginscherm en in elk vak): blokjes verslepen of met ◀ ▶ verschuiven. De volgorde wordt per apparaat bewaard (`leren.volgorde` in localStorage); nieuwe blokjes komen achteraan.
+
 Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje terug bij 4 fout van de laatste 6. Ouders kunnen per spel via **⚙️ Niveau kiezen** zelf een niveau aanzetten. Sterren uit alle spellen tellen samen voor het stickerboek.
 
 Woorden en zinnen staan in `js/woorden.js`, klanken en sílabas in `js/klanken.js`, sommen in `js/rekenen.js`.

@@ -220,3 +220,12 @@ main:has(.tafelspel) { max-width: 1040px; }
 .poging.goed { background: var(--groen); }
 .poging.fout { background: var(--rood); }
 .tafelrij.spook .rijtotaal { color: #b2bec3; }
+
+/* volgorde aanpassen (ouders) */
+.schuifknop { display: block; margin: 1rem auto 0; }
+.schuifuitleg { margin: 1rem 0 0; font-size: 1rem; }
+.spellen.schuiven .spelkaart { position: relative; outline: 3px dashed rgba(255,255,255,.9); outline-offset: 3px; cursor: grab; touch-action: none; user-select: none; animation: wiebel .35s ease-in-out infinite alternate; }
+.spellen.schuiven .spelkaart.sleept { opacity: .6; cursor: grabbing; animation: none; transform: scale(1.04); }
+.schuifpijlen { position: absolute; top: .4rem; left: .4rem; right: .4rem; display: flex; justify-content: space-between; }
+.schuifpijlen .pijl { background: var(--paars); color: #fff; border-radius: 999px; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; font-size: 1rem; cursor: pointer; }
+@keyframes wiebel { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
