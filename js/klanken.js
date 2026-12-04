@@ -48,3 +48,17 @@ export const SILABA_NIVEAUS = [
   { nr: 1, naam: "Dos sílabas", keuzes: 2, letters: ["ma", "pa", "ca", "lu", "so", "ga", "mo", "ra"] },
   { nr: 2, naam: "Tres sílabas", keuzes: 3, letters: ["ma", "pa", "ca", "lu", "so", "ga", "va", "pe", "mo", "ra", "ta", "to", "co", "pi"] },
 ];
+
+// Silabario (MA ME MI MO MU): per letter de vijf lettergrepen, zoals in Infantil.
+// Volgorde zoals de meeste Spaanse scholen: eerst de klinkers, dan m, p, l, s, t, n, d.
+// Bij elke lettergreep een bekend woord met plaatje ("mo de mono").
+export const SILABARIO = [
+  { letra: "", naam: "A E I O U", voorbeelden: { a: ["abeja", "🐝"], e: ["elefante", "🐘"], i: ["imán", "🧲"], o: ["oso", "🐻"], u: ["uva", "🍇"] } },
+  { letra: "m", voorbeelden: { ma: ["mano", "✋"], me: ["melón", "🍈"], mi: ["micrófono", "🎤"], mo: ["mono", "🐒"], mu: ["muñeca", "🪆"] } },
+  { letra: "p", voorbeelden: { pa: ["pato", "🦆"], pe: ["pera", "🍐"], pi: ["piña", "🍍"], po: ["pollito", "🐤"], pu: ["pulpo", "🐙"] } },
+  { letra: "l", voorbeelden: { la: ["lápiz", "✏️"], le: ["león", "🦁"], li: ["limón", "🍋"], lo: ["lobo", "🐺"], lu: ["luna", "🌙"] } },
+  { letra: "s", voorbeelden: { sa: ["sapo", "🐸"], se: ["seta", "🍄"], si: ["silla", "🪑"], so: ["sopa", "🍲"], su: ["superhéroe", "🦸"] } },
+  { letra: "t", voorbeelden: { ta: ["taza", "☕"], te: ["tetera", "🫖"], ti: ["tigre", "🐅"], to: ["tomate", "🍅"], tu: ["tulipán", "🌷"] } },
+  { letra: "n", voorbeelden: { na: ["nariz", "👃"], ne: ["nene", "👶"], ni: ["niño", "🧒"], no: ["noria", "🎡"], nu: ["nube", "☁️"] } },
+  { letra: "d", voorbeelden: { da: ["dado", "🎲"], de: ["dedo", "👆"], di: ["dinosaurio", "🦕"], do: ["dónut", "🍩"], du: ["ducha", "🚿"] } },
+];
