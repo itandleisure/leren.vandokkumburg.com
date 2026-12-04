@@ -14,6 +14,7 @@ De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per
 
 - **Nederlands → Lees het woord**: 9 niveaus van groep 3 (korte klanken) tot groep 6 (raadsels). Instaptoets, ⚡ flitslezen, 🔊 voorlezen na een fout
 - **Nederlands → Klankenspel** (groep 1-2): woord horen ("kat … kat") en de beginletter kiezen
+- **Nederlands → Letters overtrekken** en **Spaans → Letras** (`js/overtrekken.js`, uit Games): kies een letter uit het alfabet (NL A–Z, ES A–Z met Ñ) en trek hem met je vinger na. De letter staat licht in beeld, een groen bolletje met nummer wijst waar je begint en een pijltje welke kant op. Na afloop: "B van bal" / "B de bebé", een ster, en ⭐ bij die letter in het overzicht
 - **Spaans → Leer la palabra**: 7 niveles van Infantil (ma-no) tot 4º (adivinanzas), zelfde opzet als Lees het woord
 - **Spaans → Sílabas** (Infantil): woord horen en de beginlettergreep kiezen (ma, pa, ca…)
 - **Spaans → Woordjes**: Spaans woord horen en het plaatje kiezen, daarna de Nederlandse vertaling

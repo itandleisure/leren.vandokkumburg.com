@@ -4,6 +4,7 @@ import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS } from "./klanken.js";
 import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
+import { ALFABET, overtrek } from "./overtrekken.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 
 const app = document.getElementById("app");
@@ -19,7 +20,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 42;
+export const VERSIE = 43;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -87,7 +88,10 @@ const VLAG_SVG = {
 };
 const vlaggen = (html) => String(html).replace(/🇳🇱|🇪🇸/g, (v) => VLAG_SVG[v]);
 
+// Spellen met een animatie (zoals overtrekken) zetten hier hun opruimfunctie neer.
+let opruimen = null;
 function toon(html) {
+  if (opruimen) { opruimen(); opruimen = null; }
   app.innerHTML = vlaggen(html);
   window.scrollTo(0, 0);
 }
@@ -150,6 +154,14 @@ const VAKKEN = [
         jongEerst: true,
         start: (kindId) => speelKlanken(kindId, "nl"),
       },
+      {
+        id: "nl-overtrekken",
+        titel: "Letters overtrekken",
+        icoon: "✏️",
+        sub: () => "Trek het alfabet na met je vinger",
+        jongEerst: true,
+        start: (kindId) => lettersKiezen(kindId, "nl"),
+      },
     ],
   },
   {
@@ -165,6 +177,14 @@ const VAKKEN = [
         sub: () => "Infantil · ¿Con qué sílaba empieza?",
         jongEerst: true,
         start: (kindId) => speelKlanken(kindId, "es"),
+      },
+      {
+        id: "es-overtrekken",
+        titel: "Letras",
+        icoon: "✏️",
+        sub: () => "Repasa el abecedario con el dedo",
+        jongEerst: true,
+        start: (kindId) => lettersKiezen(kindId, "es"),
       },
       {
         id: "es-woordjes",
@@ -808,6 +828,80 @@ function verwerkKlank(kindId, soort, inEenKeer) {
     if (nr > oud) melding(`🚀 Knap! Nu met ${soort.niveaus[nr - 1].keuzes} keuzes`, 2500);
   }
   opslag.wijzigVoortgang(kindId, { [nrSleutel]: nr, [gsSleutel]: geschiedenis });
+}
+
+// ---------- Letters overtrekken ----------
+// Kies een letter uit het alfabet (Nederlands A–Z, Spaans A–Z met Ñ) en trek hem na met je vinger.
+// Een letter die af is krijgt een ster in het overzicht (voortgang: overtrekKlaar.nl / .es).
+function overtrekKlaar(kindId, taal) {
+  return opslag.voortgang(kindId).overtrekKlaar?.[taal] || [];
+}
+function lettersKiezen(kindId, taal) {
+  const abc = ALFABET[taal], klaar = new Set(overtrekKlaar(kindId, taal));
+  const es = taal === "es";
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>✏️ ${es ? "Letras" : "Letters overtrekken"}</h1>
+    ${es ? tweetalig("Kies een letter en trek hem na.", "Elige una letra y repásala con el dedo.") : tweetalig("Kies een letter en trek hem na met je vinger.", "Elige una letra y repásala con el dedo.")}
+    <div class="letterkeuze">
+      ${abc.letters.map((l) => `<button class="letterknop${klaar.has(l) ? " klaar" : ""}" data-l="${l}">${l}${klaar.has(l) ? '<span class="lettster">⭐</span>' : ""}</button>`).join("")}
+    </div>
+    <p class="teller">${klaar.size} / ${abc.letters.length} ⭐</p>
+  `);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  app.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => speelOvertrekken(kindId, taal, b.dataset.l)));
+}
+
+function speelOvertrekken(kindId, taal, letter) {
+  const abc = ALFABET[taal], [woord, plaatje] = abc.woorden[letter];
+  const v = opslag.voortgang(kindId);
+  toon(`
+    <div class="spelkop">
+      <button class="terug" id="terug">← ${taal === "es" ? "Letras" : "Letters"}</button>
+      <div><span>⭐ ${sterTeller(v)}</span></div>
+    </div>
+    <div class="overtrekkop">
+      <button class="overtrekletter" id="luister" aria-label="Luister">${letter} <span>🔊</span></button>
+      <div class="overtrekwoord"><span class="plaatje">${plaatje}</span><span>${esc(woord)}</span></div>
+    </div>
+    <div class="overtrekvak"><canvas id="doek"></canvas></div>
+    <p class="teller" id="stand">${taal === "es" ? "Empieza en el punto verde" : "Begin bij het groene bolletje"}</p>
+    <div class="overtrekknoppen">
+      <button class="link" id="opnieuw">🔁 ${taal === "es" ? "Otra vez" : "Opnieuw"}</button>
+    </div>
+  `);
+  const zeg = () => spreek(`${abc.namen[letter]}. ${abc.namen[letter]} ${abc.van} ${woord}`, abc.taal);
+  document.getElementById("terug").onclick = () => lettersKiezen(kindId, taal);
+  document.getElementById("luister").onclick = zeg;
+  document.getElementById("opnieuw").onclick = () => speelOvertrekken(kindId, taal, letter);
+  spreek(abc.namen[letter], abc.taal);
+
+  opruimen = overtrek(document.getElementById("doek"), letter, {
+    tik: (n) => piep(420 + n * 3, 0.03, "triangle", 0.04),
+    bijStap: (n) => piep(660 + n * 80, 0.12),
+    klaar: () => {
+      [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => piep(f, 0.15), i * 120));
+      const lijst = overtrekKlaar(kindId, taal);
+      const nieuw = !lijst.includes(letter);
+      if (nieuw) {
+        const alles = { ...(opslag.voortgang(kindId).overtrekKlaar || {}) };
+        alles[taal] = [...lijst, letter];
+        opslag.wijzigVoortgang(kindId, { overtrekKlaar: alles });
+      }
+      geefSter(kindId);
+      zeg();
+      const i = abc.letters.indexOf(letter), laatste = i === abc.letters.length - 1;
+      const es = taal === "es";
+      document.getElementById("stand").innerHTML = `🎉 ${es ? "¡Muy bien!" : "Goed gedaan!"} <b>${letter}</b> ${abc.van} <b>${esc(woord)}</b> ${plaatje}`;
+      document.querySelector(".overtrekknoppen").innerHTML = `
+        <button class="groot" id="volgende">${laatste ? (es ? "🏆 ¡Terminado!" : "🏆 Klaar!") : (es ? "Siguiente letra ➜" : "Volgende letter ➜")}</button><br>
+        <button class="link" id="nog">🔁 ${es ? "Otra vez" : "Nog een keer"}</button>
+        <button class="link" id="kies">${es ? "Elegir letra" : "Kies een letter"}</button>`;
+      document.getElementById("volgende").onclick = () => (laatste ? lettersKiezen(kindId, taal) : speelOvertrekken(kindId, taal, abc.letters[i + 1]));
+      document.getElementById("nog").onclick = () => speelOvertrekken(kindId, taal, letter);
+      document.getElementById("kies").onclick = () => lettersKiezen(kindId, taal);
+    },
+  });
 }
 
 // ---------- Spaans: woordjes ----------
