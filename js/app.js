@@ -1,4 +1,4 @@
-import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
+import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import * as sync from "./sync.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
@@ -27,10 +27,12 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 52;
+export const VERSIE = 53;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
-const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
+// Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
+const perSticker = () => leerstof.stickerboek().sterren;
+const sterTeller = (v) => `${Math.min(v.stickers.length, albumVan(v).stickers.length) * perSticker() + (v.sterren % perSticker())}/${albumVan(v).stickers.length * perSticker()}`;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -429,7 +431,7 @@ function schermMenu(kindId) {
       <button class="spelkaart" id="album" data-id="album">
         <span class="icoon">🏅</span>
         <span class="titel">Stickerboek</span>
-        <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
+        <span class="sub">${albumVan(v).naam} · ${Math.min(v.stickers.length, albumVan(v).stickers.length)} van ${albumVan(v).stickers.length}</span>
       </button>` : `
       <button class="spelkaart vakkaart" data-vak="${vak.id}" data-id="${vak.id}" ${vak.binnenkort ? "disabled" : ""}>
         <span class="icoon">${vak.icoon}</span>
@@ -533,21 +535,25 @@ function schermNiveaus(kindId, vakId, spel) {
 }
 
 // ---------- scherm: stickerboek ----------
-const albumVan = (v) => ALBUMS[(v.boek || 0) % ALBUMS.length];
+// Het album van nu, ingekort tot het aantal stickers per boek dat voor dit kind is ingesteld.
+const albumVan = (v) => {
+  const a = ALBUMS[(v.boek || 0) % ALBUMS.length];
+  return { ...a, stickers: a.stickers.slice(0, leerstof.stickerboek().perBoek) };
+};
 
 function schermAlbum(kindId) {
   const v = opslag.voortgang(kindId);
   const album = albumVan(v);
   const vakjes = album.stickers.map((s) => `<div class="vakje ${v.stickers.includes(s) ? "" : "leeg"}">${v.stickers.includes(s) ? s : "?"}</div>`).join("");
-  const nog = STERREN_PER_STICKER - (v.sterren % STERREN_PER_STICKER);
+  const nog = perSticker() - (v.sterren % perSticker());
   const vol = v.volleBoeken || 0;
   toon(`
     <button class="terug" id="terug">← Terug</button>
     <h1>Stickerboek ${(v.boek || 0) + 1}: ${album.naam}</h1>
     ${esOnder(`Álbum ${(v.boek || 0) + 1}: ${album.es}`)}
     ${tweetalig(
-      `${v.stickers.length} van ${album.stickers.length} vrijgespeeld · nog ${nog} ⭐ tot je volgende sticker`,
-      `${v.stickers.length} de ${album.stickers.length} conseguidas · faltan ${nog} ⭐ para la próxima`,
+      `${Math.min(v.stickers.length, album.stickers.length)} van ${album.stickers.length} vrijgespeeld · nog ${nog} ⭐ tot je volgende sticker`,
+      `${Math.min(v.stickers.length, album.stickers.length)} de ${album.stickers.length} conseguidas · faltan ${nog} ⭐ para la próxima`,
       "teller"
     )}
     ${boekMinuten() ? tweetalig(`Boek vol = ${boekMinuten()} minuten extra spelletjes!`, `Álbum lleno = ¡${boekMinuten()} minutos más de juegos!`, "teller") : ""}
@@ -761,14 +767,14 @@ function geefSter(kindId) {
   const v = opslag.voortgang(kindId);
   const sterren = v.sterren + 1;
   opslag.wijzigVoortgang(kindId, { sterren });
-  speeltijdGoed(kindId, sterren % STERREN_PER_STICKER === 0);
-  if (sterren % STERREN_PER_STICKER !== 0) return;
+  speeltijdGoed(kindId, sterren % perSticker() === 0);
+  if (sterren % perSticker() !== 0) return;
 
   const album = albumVan(v);
-  const nieuw = album.stickers.find((s) => !v.stickers.includes(s));
-  if (!nieuw) return;
+  // Heeft een ouder het boek kleiner gemaakt dan wat het kind al had, dan is het boek nu vol.
+  const nieuw = album.stickers.find((s) => !v.stickers.includes(s)) || album.stickers[album.stickers.length - 1];
   const stickers = [...v.stickers, nieuw];
-  const aantal = stickers.length, totaal = album.stickers.length;
+  const aantal = stickers.filter((s) => album.stickers.includes(s)).length, totaal = album.stickers.length;
 
   if (aantal < totaal) {
     opslag.wijzigVoortgang(kindId, { stickers });

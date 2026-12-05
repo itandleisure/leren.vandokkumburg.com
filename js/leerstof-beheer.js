@@ -3,7 +3,7 @@
 // Per kind en per vak: 🐣 Beginner, 🦖 Gevorderd of Alles; daaronder per spel aan/uit en bij spellen
 // met niveaus het laagste en hoogste niveau. Elke wijziging wordt meteen bewaard (leren.instellingen).
 import { CATALOGUS } from "./catalogus.js";
-import { FASES, faseVan, zichtbaarVoor, overzicht, zet } from "./instellingen.js";
+import { FASES, faseVan, zichtbaarVoor, overzicht, zet, stickerboekVan, STICKER_KEUZES, STICKER_STANDAARD } from "./instellingen.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -21,6 +21,7 @@ const STIJL = `
 .ls-spel { display: block; padding: .25rem 0; }
 .ls-grenzen { display: flex; flex-direction: column; gap: .25rem; margin: 0 0 .4rem 1.6rem; font-size: .95rem; color: #636e72; }
 .ls-grenzen select { font: inherit; max-width: 100%; margin-left: .3rem; }
+.ls-sticker { margin-left: 0; margin-top: .3rem; }
 .ls-status { min-height: 1.4em; font-weight: 700; color: #00b894; }
 .ls-status.fout { color: #d63031; }
 `;
@@ -75,10 +76,15 @@ export async function toonLeerstof(el, { client = window.vdkSb } = {}) {
           <details><summary>Spellen en niveaus aanpassen</summary>${spellen}</details>
         </div>`;
       };
-      return `<div class="ls-kind"><h3>${esc(k.naam || "?")}</h3>${CATALOGUS.map(vakRegel).join("")}</div>`;
+      const sb = stickerboekVan(d);
+      const stKeuze = (soort, eenheid) => `<select data-k="${i}" data-sticker="${soort}">${[...new Set([...STICKER_KEUZES[soort], sb[soort]])].sort((a, b) => a - b).map((n) => `<option value="${n}" ${n === sb[soort] ? "selected" : ""}>${n} ${eenheid}${n === STICKER_STANDAARD[soort] ? " (standaard)" : ""}</option>`).join("")}</select>`;
+      const sticker = `<div class="ls-vak"><strong>🏅 Stickerboek</strong>
+        <div class="ls-grenzen ls-sticker"><label>Een sticker na ${stKeuze("sterren", "sterren")}</label><label>Boek vol na ${stKeuze("perBoek", "stickers")}</label>
+        <span>= ${sb.sterren * sb.perBoek} goede antwoorden voor een vol boek. Hoeveel extra speeltijd een vol boek oplevert, stel je in bij Speeltijd in Beheer.</span></div></div>`;
+      return `<div class="ls-kind"><h3>${esc(k.naam || "?")}</h3>${CATALOGUS.map(vakRegel).join("")}${sticker}</div>`;
     };
     el.innerHTML = `
-      <p class="ls-uitleg">Kies per vak wat bij het kind past. <strong>🐣 Beginner</strong>: ${FASES.jong.uitleg}. <strong>🦖 Gevorderd</strong>: ${FASES.groot.uitleg}. <strong>Alles</strong>: alle spellen.
+      <p class="ls-uitleg">Kies per vak wat bij het kind past, en onderaan hoe snel het stickerboek vol is. <strong>🐣 Beginner</strong>: ${FASES.jong.uitleg}. <strong>🦖 Gevorderd</strong>: ${FASES.groot.uitleg}. <strong>Alles</strong>: alle spellen.
       Het kind ziet in Leren alleen die spellen. Bij spellen met niveaus kies je vanaf welk niveau het kind begint en tot waar het mag; zelf lager of hoger kiezen kan dan niet. Wijzigingen worden meteen bewaard en gelden op elk apparaat.</p>
       <p class="ls-status" aria-live="polite"></p>
       ${kinderen.length ? kinderen.map(kaart).join("") : `<p class="ls-uitleg">Nog geen kinderen met een account.</p>`}`;
@@ -105,6 +111,15 @@ export async function toonLeerstof(el, { client = window.vdkSb } = {}) {
       delete spellen[spel.id];
       if (zichtbaarVoor({ ...k.data, spellen }, c.dataset.vak, spel) !== c.checked) spellen[spel.id] = c.checked;
       k.data = { ...k.data, spellen };
+      teken();
+      bewaar(k);
+    }));
+    el.querySelectorAll("[data-sticker]").forEach((sel) => (sel.onchange = () => {
+      const k = kinderen[sel.dataset.k];
+      const sticker = { ...(k.data.sticker || {}), [sel.dataset.sticker]: Number(sel.value) };
+      for (const x of Object.keys(sticker)) if (sticker[x] === STICKER_STANDAARD[x]) delete sticker[x];
+      const { sticker: _, ...rest } = k.data;
+      k.data = Object.keys(sticker).length ? { ...rest, sticker } : rest;
       teken();
       bewaar(k);
     }));
