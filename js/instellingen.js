@@ -78,16 +78,26 @@ export function begrens(spelId, aantal, nr) {
   return Math.min(Math.max(nr, min), max);
 }
 
+// Stickerboek per kind: hoeveel sterren voor een sticker en hoeveel stickers in een boek (max. 16).
+export const STICKER_STANDAARD = { sterren: 10, perBoek: 16 };
+export const STICKER_KEUZES = { sterren: [3, 5, 8, 10, 15, 20, 25, 30], perBoek: [4, 6, 8, 10, 12, 16] };
+export function stickerboekVan(data) {
+  const sterren = Math.min(Math.max(Math.round(Number(data?.sticker?.sterren) || STICKER_STANDAARD.sterren), 1), 100);
+  const perBoek = Math.min(Math.max(Math.round(Number(data?.sticker?.perBoek) || STICKER_STANDAARD.perBoek), 1), 16);
+  return { sterren, perBoek };
+}
+export const stickerboek = () => stickerboekVan(mijn);
+
 // ---------- voor ouders ----------
-export async function overzicht() {
-  const c = sb();
+export async function overzicht(client = sb()) {
+  const c = client;
   if (!c) return null;
   const { data, error } = await c.rpc("leren_instellingen_overzicht");
   if (error) { console.warn(error.message); return null; }
   return data;
 }
-export async function zet(userId, data) {
-  const c = sb();
+export async function zet(userId, data, client = sb()) {
+  const c = client;
   if (!c) throw new Error("Geen verbinding");
   const { error } = await c.rpc("leren_instelling_zet", { p_user: userId, p_data: data });
   if (error) throw error;
