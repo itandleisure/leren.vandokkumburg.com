@@ -50,11 +50,12 @@ export function voegSamen(lokaal, server, lokaalNieuwer) {
     for (const t of unie(Object.keys(nieuw.overtrekKlaar || {}), Object.keys(oud.overtrekKlaar || {})))
       uit.overtrekKlaar[t] = unie(nieuw.overtrekKlaar?.[t], oud.overtrekKlaar?.[t]);
   }
-  // Aprende a leer: per stap het hoogste aantal sterren
-  if (nieuw.lectura || oud.lectura) {
-    const hecho = { ...(oud.lectura?.hecho || {}) };
-    for (const [nr, st] of Object.entries(nieuw.lectura?.hecho || {})) hecho[nr] = max(hecho[nr], st);
-    uit.lectura = { ...(oud.lectura || {}), ...(nieuw.lectura || {}), hecho };
+  // Aprende a leer en Mis primeras letras: per stap het hoogste aantal sterren
+  for (const sl of ["lectura", "infantil"]) {
+    if (!nieuw[sl] && !oud[sl]) continue;
+    const hecho = { ...(oud[sl]?.hecho || {}) };
+    for (const [nr, st] of Object.entries(nieuw[sl]?.hecho || {})) hecho[nr] = max(hecho[nr], st);
+    uit[sl] = { ...(oud[sl] || {}), ...(nieuw[sl] || {}), hecho };
   }
   // Alle andere sleutels die alleen aan de oude kant bestaan, toch bewaren.
   for (const k of Object.keys(oud)) if (!(k in uit)) uit[k] = oud[k];

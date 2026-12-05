@@ -413,7 +413,7 @@ function repaso() {
 }
 
 // ---------- opmaak ----------
-function stijl() {
+export function stijl() {
   if (document.getElementById("lr-stijl")) return;
   const s = document.createElement("style");
   s.id = "lr-stijl";

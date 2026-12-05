@@ -8,6 +8,7 @@ import { ES_WOORDEN, ES_LEESWOORDEN, bouwNivelesES, bouwSilabas } from "./es-woo
 import { ALFABET, overtrek } from "./overtrekken.js";
 import { abrirLectura, lecturaSub } from "./leesroute.js";
 import { LECCIONES } from "./lectura.js";
+import { abrirInfantil, infantilSub, AANTAL_PASOS, pasoTitel } from "./infantil.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 
 const app = document.getElementById("app");
@@ -23,7 +24,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 49;
+export const VERSIE = 50;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -172,6 +173,18 @@ const VAKKEN = [
     titel: "Spaans",
     icoon: "🇪🇸",
     spellen: [
+      {
+        id: "es-infantil",
+        titel: "Mis primeras letras",
+        icoon: "🐣",
+        sub: (v) => infantilSub(v),
+        jongEerst: true,
+        start: (kindId) => abrirInfantil({
+          kindId, app, toon, esc, spreek, spreekReeks, geefSter, tweetalig, opslag, piep, klap,
+          naam: opslag.kind(kindId)?.naam, esOuder: magSchuiven(), terug: () => terugNaarVak(kindId),
+          zetOpruimen: (fn) => (opruimen = fn),
+        }),
+      },
       {
         id: "es-lectura",
         titel: "Aprende a leer",
@@ -359,11 +372,15 @@ async function schermOverzicht(kindId) {
     const hecho = v.lectura?.hecho || {};
     const stappen = Object.keys(hecho).length;
     const volgende = LECCIONES.find((l) => !hecho[l.nr]);
+    const pasos = v.infantil?.hecho || {};
+    const nPasos = Object.keys(pasos).length;
+    const volgPaso = Array.from({ length: AANTAL_PASOS }, (_, i) => i + 1).find((nr) => !pasos[nr]);
     const letters = (v.overtrekKlaar?.nl?.length || 0) + (v.overtrekKlaar?.es?.length || 0);
     return `<div class="uitlegvak">
       <h2 style="margin:.2rem 0">${esc(r.naam || "?")} <small style="color:#636e72;font-weight:400">· bijgewerkt ${tijd(r.bijgewerkt)}</small></h2>
       ${r.data ? `
       ${regel("⭐ Sterren", `${v.sterren || 0} · ${v.stickers?.length || 0} stickers in dit boek · ${v.volleBoeken || 0} volle boeken`)}
+      ${regel("🐣 Mis primeras letras", nPasos ? `${nPasos} van ${AANTAL_PASOS} stappen${volgPaso ? ` · volgende: ${esc(pasoTitel(volgPaso))}` : " · klaar!"}` : "")}
       ${regel("📚 Aprende a leer", stappen ? `${stappen} van ${LECCIONES.length} stappen${volgende ? ` · volgende: ${esc(volgende.titulo)}` : " · klaar!"}` : "")}
       ${regel("📖 Lees het woord", nl ? `${nl.groep} · ${esc(nl.naam)}` : "")}
       ${regel("📖 Leer la palabra", es ? `${es.groep} · ${esc(es.naam)}` : "")}
