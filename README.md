@@ -34,6 +34,10 @@ Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje
 
 Woorden en zinnen staan in `js/woorden.js`, klanken en sílabas in `js/klanken.js`, sommen in `js/rekenen.js`.
 
+## Voortgang centraal
+
+De voortgang (sterren, stickers, niveaus, Aprende a leer, letters) staat op het apparaat én in Supabase (`leren.voortgang`, één rij per account, zie `supabase/voortgang.sql`). `js/sync.js` haalt bij inloggen en bij terugkomen in de app de serverstand op en voegt die samen met het apparaat (wat alleen kan groeien, zoals sterren en klare stappen, gaat nooit verloren), en slaat elke wijziging na 3 seconden op. Zonder internet werkt alles op het apparaat en gaat het later mee. Ouders zien op het beginscherm **📊 Voortgang van de kinderen**.
+
 ## Lokaal draaien
 
 Gewone HTML, CSS en JavaScript, zonder build-stap. Omdat de scripts modules zijn, moet je het via een webserver openen (niet door dubbelklikken):
