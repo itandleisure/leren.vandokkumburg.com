@@ -67,5 +67,5 @@ Schema's `games` en `leren` moeten in Supabase bij *API → Exposed schemas* sta
 2. ✅ **Klankenspel** voor de 4-jarige: plaatje zien, woord horen, beginletter aantikken.
 3. ✅ **Vakken**: Nederlands, Spaans en Rekenen als losse blokjes. Spaans heeft een eerste spel (Woordjes).
 3b. ✅ **Rekenen**: Tellen en Sommen, met uitleg in het Nederlands en Spaans.
-4. **Supabase koppelen**: voortgang in schema `leren`, zodat die op elk apparaat hetzelfde is.
+4. ✅ **Supabase koppelen**: voortgang in schema `leren`, zodat die op elk apparaat hetzelfde is.
 5. **Live zetten**: subdomein `leren` aanmaken voor vandokkumburg.com bij de hosting en de bestanden uploaden. Het is een statische site zonder build-stap.

@@ -15,6 +15,7 @@ De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per
 - **Nederlands → Lees het woord**: 9 niveaus van groep 3 (korte klanken) tot groep 6 (raadsels). Instaptoets, ⚡ flitslezen, 🔊 voorlezen na een fout
 - **Nederlands → Klankenspel** (groep 1-2): woord horen ("kat … kat") en de beginletter kiezen
 - **Nederlands → Letters overtrekken** en **Spaans → Letras** (`js/overtrekken.js`, uit Games): kies een letter uit het alfabet (NL A–Z, ES A–Z met Ñ) en trek hem met je vinger na. De letter staat licht in beeld, een groen bolletje met nummer wijst waar je begint en een pijltje welke kant op. Na afloop: "B van bal" / "B de bebé", een ster, en ⭐ bij die letter in het overzicht
+- **Spaans → Aprende a leer** (`js/leesroute.js`, data in `js/lectura.js`): stap voor stap Spaans leren lezen voor een kind dat nog niet leest (8 jaar, niet kinderachtig). 28 stappen in de volgorde van de Spaanse métodos silábicos (klinkers, m, p, l, s, t, n, d, f, r, rr, ca/co/cu, b, v, ñ, j, ga/go/gu, ll, ch, y, z, ce/ci, h, que/qui, gue/gui/ge/gi, k/x/w, pla/bla…, tra/bra…) en 2 langere verhalen. Elke stap: de nieuwe letter met zijn sílabas → sílaba horen en kiezen → woorden lezen (plaatje kiezen) of horen en kiezen → zinnen → een kort verhaal met waar/niet-waar-vragen. Elke stap gebruikt alleen letters die al geweest zijn; controleer dat na een wijziging met `node gereedschap/controleer-lectura.mjs`. Geen microfoon: 🔊 en op een woord tikken mag altijd, een ster alleen zonder hulp. Kaart met de stappen (volgende stap gaat open als de vorige af is; ouders kunnen alles openen), 🔁 Repaso met 10 vragen uit de stappen die klaar zijn. Voortgang in `voortgang.lectura`
 - **Spaans → Leer la palabra**: 7 niveles van Infantil (ma-no) tot 4º (adivinanzas), zelfde opzet als Lees het woord
 - **Spaans → Sílabas** (Infantil): woord horen en de beginlettergreep kiezen (ma, pa, ca…)
 - **Spaans → MA ME MI MO MU** (Infantil): kies een letter (eerst A E I O U, dan M, P, L, S, T, N, D). De vijf lettergrepen staan in hoofdletters in beeld en worden eerst één voor één voorgelezen; daarna zegt het spel er één ("mi … mi") en tik je de goede tegel. Bij goed: "mo de mono" met plaatje. 10 vragen per letter, ⭐ bij de letter als hij af is. Lettergrepen en voorbeeldwoorden staan in `SILABARIO` in `js/klanken.js`
@@ -32,6 +33,10 @@ De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per
 Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje terug bij 4 fout van de laatste 6. Ouders kunnen per spel via **⚙️ Niveau kiezen** zelf een niveau aanzetten. Sterren uit alle spellen tellen samen voor het stickerboek.
 
 Woorden en zinnen staan in `js/woorden.js`, klanken en sílabas in `js/klanken.js`, sommen in `js/rekenen.js`.
+
+## Voortgang centraal
+
+De voortgang (sterren, stickers, niveaus, Aprende a leer, letters) staat op het apparaat én in Supabase (`leren.voortgang`, één rij per account, zie `supabase/voortgang.sql`). `js/sync.js` haalt bij inloggen en bij terugkomen in de app de serverstand op en voegt die samen met het apparaat (wat alleen kan groeien, zoals sterren en klare stappen, gaat nooit verloren), en slaat elke wijziging na 3 seconden op. Zonder internet werkt alles op het apparaat en gaat het later mee. Ouders zien op het beginscherm **📊 Voortgang van de kinderen**.
 
 ## Lokaal draaien
 

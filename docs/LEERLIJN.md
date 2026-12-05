@@ -44,6 +44,10 @@ Gebaseerd op de gangbare volgorde van *lectoescritura* in Spanje: in Infantil 5 
 
 Sílabas (Infantil): beginlettergreep horen en kiezen (ma, pa, ca…).
 
+### Aprende a leer (leesroute)
+
+Voor een kind dat in 2º of 3º nog niet leest: een vaste route in de volgorde van de métodos silábicos die Spaanse scholen gebruiken (eerst de klinkers, dan de letters die je goed kunt aanhouden: m, p, l, s, t, n, d, f; daarna r/rr, c, b/v, ñ, j, g, ll, ch, y, z, ce/ci, h, qu, gu/ge/gi, k/x/w; tot slot de sílabas trabadas met l en met r). Elke stap leest alleen woorden met letters die al geweest zijn, zodat het kind elk woord echt zelf kan ontcijferen. Met één stap per dag (10 à 15 minuten) is de route in ongeveer zes weken door; daarna kan hij Leer la palabra niveau 5 tot 7 doen.
+
 ## Rekenen (Nederland en Spanje samen)
 
 Gebaseerd op de leerlijnen rekenen per groep (SLO-tussendoelen) en de *saberes básicos* van Matemáticas (LOMLOE). De volgorde is in beide landen grotendeels gelijk.
