@@ -79,15 +79,15 @@ export function begrens(spelId, aantal, nr) {
 }
 
 // ---------- voor ouders ----------
-export async function overzicht() {
-  const c = sb();
+export async function overzicht(client = sb()) {
+  const c = client;
   if (!c) return null;
   const { data, error } = await c.rpc("leren_instellingen_overzicht");
   if (error) { console.warn(error.message); return null; }
   return data;
 }
-export async function zet(userId, data) {
-  const c = sb();
+export async function zet(userId, data, client = sb()) {
+  const c = client;
   if (!c) throw new Error("Geen verbinding");
   const { error } = await c.rpc("leren_instelling_zet", { p_user: userId, p_data: data });
   if (error) throw error;
