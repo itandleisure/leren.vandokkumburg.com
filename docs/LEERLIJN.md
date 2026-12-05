@@ -44,6 +44,21 @@ Gebaseerd op de gangbare volgorde van *lectoescritura* in Spanje: in Infantil 5 
 
 Sílabas (Infantil): beginlettergreep horen en kiezen (ma, pa, ca…).
 
+### Mis primeras letras (Infantil 4 años)
+
+Voor de jongste: wat kleuters in Infantil 4 años in Spanje doen. Daar werken ze met hoofdletters (letra de palo), eerst de klinkers, dan de eigen naam en de eerste medeklinkers (m, p, l, s) met hun lettergrepen, klappen in lettergrepen (conciencia silábica), klanken aan het begin van een woord horen, letters overtrekken en de eerste woordjes globaal lezen (mamá, papá, oso). Lezen en schrijven hoeft nog niet; het gaat om spelenderwijs kennismaken.
+
+| Stap | Wat |
+|---|---|
+| 1-5 | A, E, I, O, U: letter leren kennen, welk plaatje begint ermee, letter zoeken, overtrekken |
+| 6 | De klinkers samen: horen en tikken, zoeken, klappen |
+| 7 | Mijn naam: naam herkennen, naam leggen, letters van je naam overtrekken |
+| 8, 10, 12, 13 | M, P, L, S: MA ME MI MO MU, beginklank, overtrekken |
+| 9, 11, 14 | MAMÁ, PAPÁ, OSO/SOL: woord lezen en plaatje kiezen, plaatje zien en woord kiezen, klappen |
+| 15 | Mijn eerste verhaaltje (voorgelezen) en woorden lezen |
+
+Daarna kan ze verder met MA ME MI MO MU (ook T, N, D), Sílabas en Palmadas, en in Infantil 5 años met Aprende a leer.
+
 ### Aprende a leer (leesroute)
 
 Voor een kind dat in 2º of 3º nog niet leest: een vaste route in de volgorde van de métodos silábicos die Spaanse scholen gebruiken (eerst de klinkers, dan de letters die je goed kunt aanhouden: m, p, l, s, t, n, d, f; daarna r/rr, c, b/v, ñ, j, g, ll, ch, y, z, ce/ci, h, qu, gu/ge/gi, k/x/w; tot slot de sílabas trabadas met l en met r). Elke stap leest alleen woorden met letters die al geweest zijn, zodat het kind elk woord echt zelf kan ontcijferen. Met één stap per dag (10 à 15 minuten) is de route in ongeveer zes weken door; daarna kan hij Leer la palabra niveau 5 tot 7 doen.
