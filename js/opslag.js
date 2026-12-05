@@ -56,6 +56,17 @@ export function voortgang(kindId) {
 export function wijzigVoortgang(kindId, velden) {
   Object.assign(voortgang(kindId), velden);
   bewaar();
+  luisteraars.forEach((fn) => fn(kindId));
+}
+
+// Voor sync.js: laat weten als de voortgang verandert, en zet een samengevoegde stand terug.
+const luisteraars = [];
+export function bijWijziging(fn) {
+  luisteraars.push(fn);
+}
+export function zetVoortgang(kindId, stand) {
+  data.voortgang[kindId] = stand;
+  bewaar();
 }
 
 export function resetVoortgang(kindId) {

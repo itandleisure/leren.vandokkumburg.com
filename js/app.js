@@ -1,10 +1,13 @@
 import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
+import * as sync from "./sync.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS, SILABARIO } from "./klanken.js";
 import { ES_WOORDEN, ES_LEESWOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
 import { ALFABET, overtrek } from "./overtrekken.js";
+import { abrirLectura, lecturaSub } from "./leesroute.js";
+import { LECCIONES } from "./lectura.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 
 const app = document.getElementById("app");
@@ -20,7 +23,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 49;
+export const VERSIE = 50;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
@@ -169,6 +172,13 @@ const VAKKEN = [
     titel: "Spaans",
     icoon: "🇪🇸",
     spellen: [
+      {
+        id: "es-lectura",
+        titel: "Aprende a leer",
+        icoon: "📚",
+        sub: (v) => lecturaSub(v),
+        start: (kindId) => abrirLectura({ kindId, app, toon, esc, spreek, spreekReeks, geefSter, melding, tweetalig, opslag, esOuder: magSchuiven(), terug: () => terugNaarVak(kindId) }),
+      },
       leesSpel("es", "leer", "Leer la palabra", "📖"),
       {
         id: "silabas",
@@ -334,6 +344,41 @@ function koppelSchuiven(scherm, teken) {
 }
 const inSchuifstand = () => !!app.querySelector(".spellen.schuiven");
 
+// ---------- scherm: voortgang van iedereen (alleen ouders, uit Supabase) ----------
+async function schermOverzicht(kindId) {
+  toon(`<button class="terug" id="terug">← Terug</button><h1>📊 Voortgang</h1><p class="uitleg">Even ophalen…</p>`);
+  document.getElementById("terug").onclick = () => schermMenu(kindId);
+  const rijen = await sync.overzicht();
+  const tijd = (t) => (t ? new Date(t).toLocaleString("nl-NL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "nog niet");
+  const regel = (label, waarde) => (waarde ? `<p><strong>${label}:</strong> ${waarde}</p>` : "");
+  const kaart = (r) => {
+    const v = r.data || {};
+    const nl = v.lezen?.nl?.niveau && niveauVan("nl", v.lezen.nl.niveau);
+    const es = v.lezen?.es?.niveau && niveauVan("es", v.lezen.es.niveau);
+    const rk = REKEN_NIVEAUS.find((x) => x.nr === v.rekenNiveau);
+    const hecho = v.lectura?.hecho || {};
+    const stappen = Object.keys(hecho).length;
+    const volgende = LECCIONES.find((l) => !hecho[l.nr]);
+    const letters = (v.overtrekKlaar?.nl?.length || 0) + (v.overtrekKlaar?.es?.length || 0);
+    return `<div class="uitlegvak">
+      <h2 style="margin:.2rem 0">${esc(r.naam || "?")} <small style="color:#636e72;font-weight:400">· bijgewerkt ${tijd(r.bijgewerkt)}</small></h2>
+      ${r.data ? `
+      ${regel("⭐ Sterren", `${v.sterren || 0} · ${v.stickers?.length || 0} stickers in dit boek · ${v.volleBoeken || 0} volle boeken`)}
+      ${regel("📚 Aprende a leer", stappen ? `${stappen} van ${LECCIONES.length} stappen${volgende ? ` · volgende: ${esc(volgende.titulo)}` : " · klaar!"}` : "")}
+      ${regel("📖 Lees het woord", nl ? `${nl.groep} · ${esc(nl.naam)}` : "")}
+      ${regel("📖 Leer la palabra", es ? `${es.groep} · ${esc(es.naam)}` : "")}
+      ${regel("➕ Sommen", rk ? `${rk.groep} · ${esc(rk.naam)}` : "")}
+      ${regel("✏️ Letters overgetrokken", letters ? `${letters}` : "")}` : `<p>Nog geen voortgang op de server. Die komt zodra ${esc(r.naam || "hij of zij")} Leren opent.</p>`}
+    </div>`;
+  };
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>📊 Voortgang</h1>
+    ${rijen ? rijen.filter((r) => r.rol === "kind" || r.data).map(kaart).join("") : `<p class="uitleg">Kon de voortgang niet ophalen. Is er internet?</p>`}
+  `);
+  document.getElementById("terug").onclick = () => schermMenu(kindId);
+}
+
 // ---------- scherm: vak kiezen ----------
 function schermMenu(kindId) {
   huidigVak = null;
@@ -363,9 +408,12 @@ function schermMenu(kindId) {
       ${kaarten}
     </div>
     ${schuifKnop()}
+    ${magSchuiven() ? `<button class="link" id="overzicht">📊 Voortgang van de kinderen</button>` : ""}
     ${versieRegel()}
   `);
   document.getElementById("album").onclick = () => inSchuifstand() || schermAlbum(kindId);
+  const ov = document.getElementById("overzicht");
+  if (ov) ov.onclick = () => schermOverzicht(kindId);
   koppelUpdates();
   koppelSchuiven("menu", () => schermMenu(kindId));
   app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => inSchuifstand() || schermVak(kindId, b.dataset.vak)));
@@ -1588,6 +1636,7 @@ async function naInloggen(ik) {
   await startSpeeltijd();
   if (!id) return schermGeenInlog();
   opslag.zetLaatsteKind(id);
+  await sync.start(id); // voortgang van de server erbij (max. 4 s, werkt ook offline)
   schermMenu(id);
 }
 window.addEventListener("vdk-ingelogd", (e) => naInloggen(e.detail));
