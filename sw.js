@@ -1,5 +1,5 @@
 // Offline-cache voor Leren: eerst internet, anders de bewaarde versie. Verhoog VERSIE na een update.
-const VERSIE = 'leren-v2';
+const VERSIE = 'leren-v3';
 const BESTANDEN = ['./', 'index.html', 'css/stijl.css', 'js/app.js', 'js/es-woorden.js', 'js/hakken.js', 'js/klanken.js', 'js/opslag.js', 'js/rekenen.js', 'js/spraak.js', 'js/woorden.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSIE).then((c) => c.addAll(BESTANDEN))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('leren-') && n !== VERSIE).map((n) => caches.delete(n))))); self.clients.claim(); });

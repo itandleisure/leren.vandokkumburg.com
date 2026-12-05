@@ -1,0 +1,59 @@
+# Menselijke stemmen: zet alle voorleesteksten één keer om naar mp3 met ElevenLabs
+# (gereedschap/maak-stemmen.mjs) en zet ze in geluid/. Alleen nieuwe teksten kosten tegoed.
+# Nodig: secret ELEVENLABS_API_KEY. Zonder secret doet deze workflow niets.
+# Optioneel (Settings → Secrets and variables → Actions → Variables):
+#   ELEVENLABS_STEM_NL / ELEVENLABS_STEM_ES  = voice_id van een zelfgekozen stem
+#   ELEVENLABS_MODEL                         = ander model (standaard eleven_multilingual_v2)
+name: Stemmen maken
+on:
+  workflow_dispatch:
+    inputs:
+      max_tekens:
+        description: "Hoeveel tekens hooguit (leeg = zoveel als het tegoed toelaat)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: ["js/woorden.js", "js/es-woorden.js", "js/klanken.js", "js/overtrekken.js", "js/rekenen.js", "js/hakken.js", "js/lectura.js", "js/infantil.js", "gereedschap/**"]
+  schedule:
+    - cron: "17 4 * * 1" # elke maandagochtend: maakt af wat vorige keer niet meer in het tegoed paste
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: stemmen
+  cancel-in-progress: false
+jobs:
+  stemmen:
+    runs-on: ubuntu-latest
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_STEM_NL: ${{ vars.ELEVENLABS_STEM_NL }}
+      ELEVENLABS_STEM_ES: ${{ vars.ELEVENLABS_STEM_ES }}
+      ELEVENLABS_MODEL: ${{ vars.ELEVENLABS_MODEL }}
+      MAX_TEKENS: ${{ inputs.max_tekens }}
+    steps:
+      - name: Geen sleutel ingesteld
+        if: env.ELEVENLABS_API_KEY == ''
+        run: echo "::notice::Zet eerst het secret ELEVENLABS_API_KEY (zie README, kopje Menselijke stemmen)."
+      - uses: actions/checkout@v4
+        if: env.ELEVENLABS_API_KEY != ''
+      - uses: actions/setup-node@v4
+        if: env.ELEVENLABS_API_KEY != ''
+        with:
+          node-version: 22
+      - name: Stemmen maken
+        if: env.ELEVENLABS_API_KEY != ''
+        run: node gereedschap/maak-stemmen.mjs
+      - name: Opslaan en live zetten
+        if: env.ELEVENLABS_API_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add geluid
+          if git diff --cached --quiet; then echo "Niets nieuws."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Stemmen bijgewerkt ($(git diff --cached --name-only -- 'geluid/*.mp3' 'geluid/*/*.mp3' | wc -l) geluidsbestanden)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null || true
