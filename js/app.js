@@ -1,4 +1,4 @@
-import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, STERREN_PER_STICKER, BONUS_MINUTEN } from "./woorden.js";
+import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import * as sync from "./sync.js";
 import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
@@ -8,6 +8,10 @@ import { ES_WOORDEN, ES_LEESWOORDEN, bouwNivelesES, bouwSilabas } from "./es-woo
 import { ALFABET, overtrek } from "./overtrekken.js";
 import { abrirLectura, lecturaSub } from "./leesroute.js";
 import { LECCIONES } from "./lectura.js";
+import { abrirInfantil, infantilSub, AANTAL_PASOS, pasoTitel } from "./infantil.js";
+import * as leerstof from "./instellingen.js";
+import { VOOR } from "./catalogus.js";
+import { toonLeerstof } from "./leerstof-beheer.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 
 const app = document.getElementById("app");
@@ -23,10 +27,12 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 50;
+export const VERSIE = 55;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
-const sterTeller = (v) => `${v.stickers.length * STERREN_PER_STICKER + (v.sterren % STERREN_PER_STICKER)}/${albumVan(v).stickers.length * STERREN_PER_STICKER}`;
+// Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
+const perSticker = () => leerstof.stickerboek().sterren;
+const sterTeller = (v) => `${Math.min(v.stickers.length, albumVan(v).stickers.length) * perSticker() + (v.sterren % perSticker())}/${albumVan(v).stickers.length * perSticker()}`;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -67,12 +73,17 @@ const LIJNEN = {
 const OMHOOG_NA = 15; // pas na 15 vragen kijken of het niveau omhoog kan…
 const OMHOOG_GOED = 13; // …en dan moeten er 13 in één keer goed zijn
 
+// Spel-id per leerlijn, voor de niveaugrenzen die een ouder per kind kan kiezen (instellingen.js).
+const LEES_SPEL = { nl: "lees", es: "leer" };
+const leesGrens = (lijnId, nr) => leerstof.begrens(LEES_SPEL[lijnId], LIJNEN[lijnId].niveaus.length, nr);
 function leesStand(kindId, lijnId) {
-  return opslag.voortgang(kindId).lezen?.[lijnId] || { niveau: null, geschiedenis: [] };
+  const st = opslag.voortgang(kindId).lezen?.[lijnId] || { niveau: null, geschiedenis: [] };
+  return { ...st, niveau: leesGrens(lijnId, st.niveau) };
 }
 function zetLeesStand(kindId, lijnId, stand) {
   const lezen = { ...(opslag.voortgang(kindId).lezen || {}) };
   lezen[lijnId] = { ...leesStand(kindId, lijnId), ...stand };
+  lezen[lijnId].niveau = leesGrens(lijnId, lezen[lijnId].niveau);
   opslag.wijzigVoortgang(kindId, { lezen });
 }
 const niveauVan = (lijnId, nr) => LIJNEN[lijnId].niveaus.find((n) => n.nr === nr);
@@ -129,8 +140,8 @@ const leesSpel = (lijnId, id, titel, icoon) => ({
   titel,
   icoon,
   sub: (v) => {
-    const st = v.lezen?.[lijnId];
-    const n = st?.niveau && niveauVan(lijnId, st.niveau);
+    const nr = leesGrens(lijnId, v.lezen?.[lijnId]?.niveau);
+    const n = nr && niveauVan(lijnId, nr);
     return n ? `${n.groep} · ${n.naam}` : "Begin met een korte test";
   },
   start: (kindId) => (leesStand(kindId, lijnId).niveau ? speelLezen(kindId, lijnId) : startToets(kindId, lijnId)),
@@ -172,6 +183,18 @@ const VAKKEN = [
     titel: "Spaans",
     icoon: "🇪🇸",
     spellen: [
+      {
+        id: "es-infantil",
+        titel: "Mis primeras letras",
+        icoon: "🐣",
+        sub: (v) => infantilSub(v),
+        jongEerst: true,
+        start: (kindId) => abrirInfantil({
+          kindId, app, toon, esc, spreek, spreekReeks, geefSter, tweetalig, opslag, piep, klap,
+          naam: opslag.kind(kindId)?.naam, esOuder: magSchuiven(), terug: () => terugNaarVak(kindId),
+          zetOpruimen: (fn) => (opruimen = fn),
+        }),
+      },
       {
         id: "es-lectura",
         titel: "Aprende a leer",
@@ -239,13 +262,13 @@ const VAKKEN = [
         titel: "Sommen",
         icoon: "➕",
         sub: (v) => {
-          const n = REKEN_NIVEAUS.find((x) => x.nr === v.rekenNiveau);
+          const n = REKEN_NIVEAUS.find((x) => x.nr === rekenGrens(v.rekenNiveau));
           return n ? `${n.groep} · ${n.curso} · ${n.naam}` : "Plus, min, keer en delen";
         },
         start: (kindId) => speelSommen(kindId),
         niveaus: {
           lijst: REKEN_NIVEAUS.map((n) => ({ nr: n.nr, label: `${n.groep} · ${n.curso} · ${n.naam}`, uitleg: n.es })),
-          huidig: (kindId) => opslag.voortgang(kindId).rekenNiveau,
+          huidig: (kindId) => rekenGrens(opslag.voortgang(kindId).rekenNiveau),
           kies: (kindId, nr) => opslag.wijzigVoortgang(kindId, { rekenNiveau: nr, rekenGeschiedenis: [] }),
         },
       },
@@ -266,6 +289,12 @@ const VAKKEN = [
     ],
   },
 ];
+
+// Bij welke fase (Beginner/Gevorderd) elk spel hoort, staat in catalogus.js.
+for (const vak of VAKKEN) for (const s of vak.spellen) {
+  s.voor = VOOR[s.id] || "beide";
+  if (!VOOR[s.id]) console.warn(`Spel ${s.id} staat niet in js/catalogus.js`);
+}
 
 let huidigVak = null;
 const terugNaarVak = (kindId) => (huidigVak ? schermVak(kindId, huidigVak) : schermMenu(kindId));
@@ -359,11 +388,15 @@ async function schermOverzicht(kindId) {
     const hecho = v.lectura?.hecho || {};
     const stappen = Object.keys(hecho).length;
     const volgende = LECCIONES.find((l) => !hecho[l.nr]);
+    const pasos = v.infantil?.hecho || {};
+    const nPasos = Object.keys(pasos).length;
+    const volgPaso = Array.from({ length: AANTAL_PASOS }, (_, i) => i + 1).find((nr) => !pasos[nr]);
     const letters = (v.overtrekKlaar?.nl?.length || 0) + (v.overtrekKlaar?.es?.length || 0);
     return `<div class="uitlegvak">
       <h2 style="margin:.2rem 0">${esc(r.naam || "?")} <small style="color:#636e72;font-weight:400">· bijgewerkt ${tijd(r.bijgewerkt)}</small></h2>
       ${r.data ? `
       ${regel("⭐ Sterren", `${v.sterren || 0} · ${v.stickers?.length || 0} stickers in dit boek · ${v.volleBoeken || 0} volle boeken`)}
+      ${regel("🐣 Mis primeras letras", nPasos ? `${nPasos} van ${AANTAL_PASOS} stappen${volgPaso ? ` · volgende: ${esc(pasoTitel(volgPaso))}` : " · klaar!"}` : "")}
       ${regel("📚 Aprende a leer", stappen ? `${stappen} van ${LECCIONES.length} stappen${volgende ? ` · volgende: ${esc(volgende.titulo)}` : " · klaar!"}` : "")}
       ${regel("📖 Lees het woord", nl ? `${nl.groep} · ${esc(nl.naam)}` : "")}
       ${regel("📖 Leer la palabra", es ? `${es.groep} · ${esc(es.naam)}` : "")}
@@ -379,18 +412,26 @@ async function schermOverzicht(kindId) {
   document.getElementById("terug").onclick = () => schermMenu(kindId);
 }
 
+// ---------- scherm: leerstof per kind (alleen ouders; zelfde scherm als in Beheer, zie leerstof-beheer.js) ----------
+function schermLeerstof(kindId) {
+  toon(`<button class="terug" id="terug">← Terug</button><h1>👪 Leerstof per kind</h1><div class="uitlegvak" id="leerstofvak"></div>`);
+  document.getElementById("terug").onclick = () => schermMenu(kindId);
+  toonLeerstof(document.getElementById("leerstofvak"));
+}
+
 // ---------- scherm: vak kiezen ----------
 function schermMenu(kindId) {
   huidigVak = null;
   const k = opslag.kind(kindId);
   const v = opslag.voortgang(kindId);
-  const blokken = opVolgorde("menu", [...VAKKEN, { id: "album" }]);
+  const vakken = VAKKEN.map((vak) => ({ ...vak, spellen: vak.spellen.filter((s) => leerstof.zichtbaar(vak.id, s)) })).filter((vak) => vak.spellen.length);
+  const blokken = opVolgorde("menu", [...vakken, { id: "album" }]);
   const kaarten = blokken.map(
     (vak) => vak.id === "album" ? `
       <button class="spelkaart" id="album" data-id="album">
         <span class="icoon">🏅</span>
         <span class="titel">Stickerboek</span>
-        <span class="sub">${albumVan(v).naam} · ${v.stickers.length} van ${albumVan(v).stickers.length}</span>
+        <span class="sub">${albumVan(v).naam} · ${Math.min(v.stickers.length, albumVan(v).stickers.length)} van ${albumVan(v).stickers.length}</span>
       </button>` : `
       <button class="spelkaart vakkaart" data-vak="${vak.id}" data-id="${vak.id}" ${vak.binnenkort ? "disabled" : ""}>
         <span class="icoon">${vak.icoon}</span>
@@ -408,12 +449,14 @@ function schermMenu(kindId) {
       ${kaarten}
     </div>
     ${schuifKnop()}
-    ${magSchuiven() ? `<button class="link" id="overzicht">📊 Voortgang van de kinderen</button>` : ""}
+    ${magSchuiven() ? `<button class="link" id="overzicht">📊 Voortgang van de kinderen</button><button class="link" id="leerstof">👪 Leerstof per kind</button>` : ""}
     ${versieRegel()}
   `);
   document.getElementById("album").onclick = () => inSchuifstand() || schermAlbum(kindId);
   const ov = document.getElementById("overzicht");
   if (ov) ov.onclick = () => schermOverzicht(kindId);
+  const ls = document.getElementById("leerstof");
+  if (ls) ls.onclick = () => schermLeerstof(kindId);
   koppelUpdates();
   koppelSchuiven("menu", () => schermMenu(kindId));
   app.querySelectorAll("[data-vak]").forEach((b) => (b.onclick = () => inSchuifstand() || schermVak(kindId, b.dataset.vak)));
@@ -425,7 +468,8 @@ function schermVak(kindId, vakId) {
   const k = opslag.kind(kindId);
   const v = opslag.voortgang(kindId);
   const vak = VAKKEN.find((x) => x.id === vakId);
-  let spellen = vak.spellen;
+  if (!vak) return schermMenu(kindId);
+  let spellen = vak.spellen.filter((s) => leerstof.zichtbaar(vak.id, s));
   if (bewaardeVolgorde(vakId)) spellen = opVolgorde(vakId, spellen);
   else if (k.leeftijd < 6) spellen = [...spellen.filter((s) => s.jongEerst), ...spellen.filter((s) => !s.jongEerst)];
   toon(`
@@ -469,6 +513,7 @@ function schermNiveaus(kindId, vakId, spel) {
     ${tweetalig("Kies een niveau", "Elige un nivel")}
     <div class="niveaulijst">
       ${spel.niveaus.lijst
+        .filter((n) => { const g = leerstof.grenzen(spel.id, spel.niveaus.lijst.length); return n.nr >= g.min && n.nr <= g.max; })
         .map(
           (n) => `<button class="niveaukeuze ${n.nr === huidig ? "gekozen" : ""}" data-nr="${n.nr}">
             <strong>${n.nr}. ${n.label}</strong><span>${n.uitleg}</span></button>`
@@ -490,21 +535,25 @@ function schermNiveaus(kindId, vakId, spel) {
 }
 
 // ---------- scherm: stickerboek ----------
-const albumVan = (v) => ALBUMS[(v.boek || 0) % ALBUMS.length];
+// Het album van nu, ingekort tot het aantal stickers per boek dat voor dit kind is ingesteld.
+const albumVan = (v) => {
+  const a = ALBUMS[(v.boek || 0) % ALBUMS.length];
+  return { ...a, stickers: a.stickers.slice(0, leerstof.stickerboek().perBoek) };
+};
 
 function schermAlbum(kindId) {
   const v = opslag.voortgang(kindId);
   const album = albumVan(v);
   const vakjes = album.stickers.map((s) => `<div class="vakje ${v.stickers.includes(s) ? "" : "leeg"}">${v.stickers.includes(s) ? s : "?"}</div>`).join("");
-  const nog = STERREN_PER_STICKER - (v.sterren % STERREN_PER_STICKER);
+  const nog = perSticker() - (v.sterren % perSticker());
   const vol = v.volleBoeken || 0;
   toon(`
     <button class="terug" id="terug">← Terug</button>
     <h1>Stickerboek ${(v.boek || 0) + 1}: ${album.naam}</h1>
     ${esOnder(`Álbum ${(v.boek || 0) + 1}: ${album.es}`)}
     ${tweetalig(
-      `${v.stickers.length} van ${album.stickers.length} vrijgespeeld · nog ${nog} ⭐ tot je volgende sticker`,
-      `${v.stickers.length} de ${album.stickers.length} conseguidas · faltan ${nog} ⭐ para la próxima`,
+      `${Math.min(v.stickers.length, album.stickers.length)} van ${album.stickers.length} vrijgespeeld · nog ${nog} ⭐ tot je volgende sticker`,
+      `${Math.min(v.stickers.length, album.stickers.length)} de ${album.stickers.length} conseguidas · faltan ${nog} ⭐ para la próxima`,
       "teller"
     )}
     ${boekMinuten() ? tweetalig(`Boek vol = ${boekMinuten()} minuten extra spelletjes!`, `Álbum lleno = ¡${boekMinuten()} minutos más de juegos!`, "teller") : ""}
@@ -639,13 +688,15 @@ function startToets(kindId, lijnId) {
     <button class="groot" id="start">Start</button>
   `);
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
-  document.getElementById("start").onclick = () => toetsVraag(kindId, lijnId, { nr: 1, vraagNr: 0, goed: 0, recent: [] });
+  const { min } = leerstof.grenzen(LEES_SPEL[lijnId], LIJNEN[lijnId].niveaus.length);
+  document.getElementById("start").onclick = () => toetsVraag(kindId, lijnId, { nr: min, vraagNr: 0, goed: 0, recent: [] });
 }
 
 function toetsVraag(kindId, lijnId, t) {
   const lijn = LIJNEN[lijnId];
   const vraag = maakVraag(lijnId, t.nr, t.recent);
-  const bolletjes = lijn.niveaus.map((n) => `<span class="bol ${n.nr < t.nr ? "klaar" : n.nr === t.nr ? "nu" : ""}"></span>`).join("");
+  const { min, max } = leerstof.grenzen(LEES_SPEL[lijnId], lijn.niveaus.length);
+  const bolletjes = lijn.niveaus.filter((n) => n.nr >= min && n.nr <= max).map((n) => `<span class="bol ${n.nr < t.nr ? "klaar" : n.nr === t.nr ? "nu" : ""}"></span>`).join("");
   toonVraag({
     kop: `<span class="bolletjes">${bolletjes}</span>`,
     vraag,
@@ -659,7 +710,7 @@ function toetsVraag(kindId, lijnId, t) {
         if (!inEenKeer) return eindToets(kindId, lijnId, t.nr);
         const s = { ...t, vraagNr: t.vraagNr + 1, goed: t.goed + 1, recent: [...t.recent, vraag.goed.nl] };
         if (s.vraagNr < TOETS_PER_NIVEAU) return toetsVraag(kindId, lijnId, s);
-        if (s.nr < lijn.niveaus.length) return toetsVraag(kindId, lijnId, { nr: s.nr + 1, vraagNr: 0, goed: 0, recent: [] });
+        if (s.nr < leerstof.grenzen(LEES_SPEL[lijnId], lijn.niveaus.length).max) return toetsVraag(kindId, lijnId, { nr: s.nr + 1, vraagNr: 0, goed: 0, recent: [] });
         eindToets(kindId, lijnId, s.nr);
       }, 900);
     },
@@ -667,6 +718,7 @@ function toetsVraag(kindId, lijnId, t) {
 }
 
 function eindToets(kindId, lijnId, nr) {
+  nr = leesGrens(lijnId, nr);
   zetLeesStand(kindId, lijnId, { niveau: nr, geschiedenis: [] });
   const niv = niveauVan(lijnId, nr);
   toon(`
@@ -715,14 +767,14 @@ function geefSter(kindId) {
   const v = opslag.voortgang(kindId);
   const sterren = v.sterren + 1;
   opslag.wijzigVoortgang(kindId, { sterren });
-  speeltijdGoed(kindId, sterren % STERREN_PER_STICKER === 0);
-  if (sterren % STERREN_PER_STICKER !== 0) return;
+  speeltijdGoed(kindId, sterren % perSticker() === 0);
+  if (sterren % perSticker() !== 0) return;
 
   const album = albumVan(v);
-  const nieuw = album.stickers.find((s) => !v.stickers.includes(s));
-  if (!nieuw) return;
+  // Heeft een ouder het boek kleiner gemaakt dan wat het kind al had, dan is het boek nu vol.
+  const nieuw = album.stickers.find((s) => !v.stickers.includes(s)) || album.stickers[album.stickers.length - 1];
   const stickers = [...v.stickers, nieuw];
-  const aantal = stickers.length, totaal = album.stickers.length;
+  const aantal = stickers.filter((s) => album.stickers.includes(s)).length, totaal = album.stickers.length;
 
   if (aantal < totaal) {
     opslag.wijzigVoortgang(kindId, { stickers });
@@ -773,9 +825,27 @@ async function startSpeeltijd() {
     const m = await import("https://familie.vandokkumburg.com/speeltijd.js");
     speeltijd = await m.speeltijd();
     if (speeltijd) speeltijd.op(() => { const el = document.getElementById("speeltijd"); if (el) el.outerHTML = speeltijdRegel(); });
+    if (speeltijd) telLeertijd();
   } catch (e) {
     console.warn("Speeltijd niet beschikbaar", e);
   }
+}
+// Leertijd: elke seconde dat het scherm aan is en het kind de laatste 30 seconden iets heeft gedaan, telt mee.
+// Is de leertijd van vandaag af (rooster in Beheer: "Eerst leren"), dan komt de gewone speeltijd vrij.
+function telLeertijd() {
+  let actief = 0, laatst = Date.now();
+  for (const ev of ["pointerdown", "keydown", "touchstart"]) addEventListener(ev, () => (actief = Date.now()), { passive: true, capture: true });
+  setInterval(() => {
+    const nu = Date.now(), d = Math.min(5, (nu - laatst) / 1000);
+    laatst = nu;
+    if (document.visibilityState !== "visible" || nu - actief > 30000 || !mijnProfiel(opslag.laatsteKind())) return;
+    const voor = speeltijd.stand();
+    const na = speeltijd.leer(d);
+    if (voor.leerNogSec > 0 && na && na.leerNogSec <= 0) {
+      melding(`<div class="groot-icoon">📚✅</div>Je leertijd zit erop!<br>Je mag nu ${na.dagMin} minuten gamen.`, 4000);
+      spreek(`Goed gedaan! Je leertijd zit erop. Je mag nu ${na.dagMin} minuten gamen.`);
+    }
+  }, 1000);
 }
 const mijnProfiel = (kindId) => speeltijd && ingelogd && opslag.kind(kindId)?.userId === ingelogd.id;
 function speeltijdGoed(kindId, ookSticker) {
@@ -792,6 +862,9 @@ const minuten = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60)
 function speeltijdRegel() {
   const s = speeltijd?.stand();
   if (!s || !s.beperkt) return '<p id="speeltijd" hidden></p>';
+  if (s.leerNogSec > 0)
+    return `<p id="speeltijd" class="speeltijd op">📚 Eerst nog <b>${minuten(Math.ceil(s.leerNogSec))}</b> leren, dan krijg je ${s.dagMin} minuten speeltijd.`
+      + (s.tegoedSec > 0 ? ` Je hebt al ${minuten(s.tegoedSec)} verdiend. <a href="https://familie.vandokkumburg.com/games/">Naar Games</a>` : "") + "</p>";
   const nog = !s.minPerBeloning ? `Vol stickerboek = +${boekMinuten()} min.` : s.maxBereikt ? "Je hebt vandaag alle extra minuten verdiend." : `Nog ${s.nogGoed} goed voor +${s.minPerBeloning} min.`;
   return s.tegoedSec > 0
     ? `<p id="speeltijd" class="speeltijd">🎮 Nog <b>${minuten(s.tegoedSec)}</b> speeltijd · ${nog} <a href="https://familie.vandokkumburg.com/games/">Naar Games</a></p>`
@@ -810,7 +883,7 @@ function verwerkAntwoord(kindId, lijnId, inEenKeer) {
   if (inEenKeer) geefSter(kindId);
   const stand = leesStand(kindId, lijnId);
   let geschiedenis = [...stand.geschiedenis, inEenKeer].slice(-OMHOOG_NA);
-  const nr = volgendNiveau(stand.niveau, geschiedenis, LIJNEN[lijnId].niveaus.length);
+  const nr = leesGrens(lijnId, volgendNiveau(stand.niveau, geschiedenis, LIJNEN[lijnId].niveaus.length));
   if (nr !== stand.niveau) {
     geschiedenis = [];
     const n = niveauVan(lijnId, nr);
@@ -1289,8 +1362,9 @@ function speelTellen(kindId) {
 function speelSommen(kindId) {
   const k = opslag.kind(kindId);
   let v = opslag.voortgang(kindId);
-  if (!v.rekenNiveau) {
-    opslag.wijzigVoortgang(kindId, { rekenNiveau: startNiveau(k.leeftijd), rekenGeschiedenis: [] });
+  const nu = rekenGrens(v.rekenNiveau || startNiveau(k.leeftijd));
+  if (v.rekenNiveau !== nu) {
+    opslag.wijzigVoortgang(kindId, { rekenNiveau: nu, rekenGeschiedenis: [] });
     v = opslag.voortgang(kindId);
   }
   const niv = REKEN_NIVEAUS.find((x) => x.nr === v.rekenNiveau);
@@ -1330,12 +1404,16 @@ function speelSommen(kindId) {
   });
 }
 
+function rekenGrens(nr) {
+  return leerstof.begrens("sommen", REKEN_NIVEAUS.length, nr);
+}
+
 function verwerkReken(kindId, inEenKeer) {
   if (inEenKeer) geefSter(kindId);
   const v = opslag.voortgang(kindId);
   const oud = v.rekenNiveau;
   let geschiedenis = [...(v.rekenGeschiedenis || []), inEenKeer].slice(-OMHOOG_NA);
-  const nr = volgendNiveau(oud, geschiedenis, REKEN_NIVEAUS.length);
+  const nr = rekenGrens(volgendNiveau(oud, geschiedenis, REKEN_NIVEAUS.length));
   if (nr !== oud) {
     geschiedenis = [];
     const n = REKEN_NIVEAUS[nr - 1];
@@ -1636,12 +1714,13 @@ async function naInloggen(ik) {
   await startSpeeltijd();
   if (!id) return schermGeenInlog();
   opslag.zetLaatsteKind(id);
+  await leerstof.laad(ik, opslag.kind(id).leeftijd < 6 ? "jong" : "groot"); // welke spellen en niveaus dit kind ziet
   await sync.start(id); // voortgang van de server erbij (max. 4 s, werkt ook offline)
   schermMenu(id);
 }
 window.addEventListener("vdk-ingelogd", (e) => naInloggen(e.detail));
 if (window.vdkIk) naInloggen(window.vdkIk);
-else if (!navigator.onLine && opslag.laatsteKind()) schermMenu(opslag.laatsteKind()); // offline: laatste speler
+else if (!navigator.onLine && opslag.laatsteKind()) { leerstof.laadLaatste(); schermMenu(opslag.laatsteKind()); } // offline: laatste speler
 else schermGeenInlog(); // wordt vervangen zodra de inlog binnen is
 
 // Altijd de nieuwste versie: service worker zonder cache (sw.js). Komt er een nieuwe sw.js,

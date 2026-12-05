@@ -14,7 +14,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: ["js/woorden.js", "js/es-woorden.js", "js/klanken.js", "js/overtrekken.js", "js/rekenen.js", "js/hakken.js", "js/lectura.js", "gereedschap/**"]
+    paths: ["js/woorden.js", "js/es-woorden.js", "js/klanken.js", "js/overtrekken.js", "js/rekenen.js", "js/hakken.js", "js/lectura.js", "js/infantil.js", "gereedschap/**"]
   schedule:
     - cron: "17 4 * * 1" # elke maandagochtend: maakt af wat vorige keer niet meer in het tegoed paste
 permissions:

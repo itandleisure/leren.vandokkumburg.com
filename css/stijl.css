@@ -268,3 +268,4 @@ main:has(.tafelspel) { max-width: 1040px; }
 .klapknop.tik { animation: hup .25s; }
 .klapknop:disabled { opacity: .5; }
 .klapknoppen { display: flex; justify-content: center; align-items: center; gap: 1rem; flex-wrap: wrap; }
+

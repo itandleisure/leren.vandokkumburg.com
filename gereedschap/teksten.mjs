@@ -8,6 +8,7 @@ import { ALFABET } from "../js/overtrekken.js";
 import { maakSom, maakTelvraag } from "../js/rekenen.js";
 
 // Aprende a leer (js/lectura.js) doet mee zodra dat spel op de site staat.
+const infantil = await import("../js/infantil.js").catch(() => null);
 const textosLectura = await import("../js/lectura.js").then((m) => m.textosLectura, () => null);
 
 // Geeft [{ taal: "nl" | "es", tekst, groep }] terug, zonder dubbele, belangrijkste eerst.
@@ -48,6 +49,42 @@ export function alleTeksten({ metSommen = true } = {}) {
     for (const [g, [woord]] of Object.entries(r.voorbeelden)) {
       voeg("es", g, "silabario");
       voeg("es", `${g}, de ${woord}`, "silabario");
+    }
+  }
+  // Mis primeras letras (js/infantil.js)
+  if (infantil) {
+    const naamLetter = (l) => ALFABET.es.namen[l.normalize("NFD").replace(/[\u0300-\u036f]/g, "")] || l.toLowerCase();
+    for (const t of ["¡Seguimos!", "¡Vamos a aprender las letras!", "Escucha y da palmadas.", "Escucha.", "¿Dónde está tu nombre?", "Escribe tu nombre.", "¡Genial! ¡Tres estrellas!", "yo"]) voeg("es", t, "infantil");
+    for (const [letra, lijst] of Object.entries(infantil.WOORDEN)) {
+      const naam = naamLetter(letra);
+      const vocaal = "AEIOU".includes(letra);
+      voeg("es", `Esta es la ${naam}.`, "infantil");
+      voeg("es", `La ${naam}`, "infantil");
+      voeg("es", `¡Muy bien! La ${naam}.`, "infantil");
+      voeg("es", `¿Dónde está la ${naam}?`, "infantil");
+      voeg("es", `Repasa la ${naam} con el dedo.`, "infantil");
+      for (const [w] of lijst) {
+        const klank = vocaal ? letra.toLowerCase() : silabasES(w)[0];
+        voeg("es", w, "infantil");
+        voeg("es", klank, "infantil");
+        voeg("es", `${vocaal ? naam : klank}, ${w}`, "infantil");
+        voeg("es", `¿Qué empieza por ${klank}?`, "infantil");
+        voeg("es", `¡Sí! ${klank}, ${w}`, "infantil");
+        voeg("es", `¡Sí! ${w}`, "infantil");
+      }
+    }
+    for (const p of infantil.PASOS) {
+      const j = p.juegos;
+      for (const g of j.silabas || []) voeg("es", g, "infantil");
+      for (const w of [...(j.palabra || []), ...(j.palmadas || []), ...(j.lee || []).flat()]) {
+        voeg("es", w, "infantil");
+        voeg("es", `¡Sí! ${w}`, "infantil");
+        for (const d of silabasES(w)) voeg("es", d, "infantil");
+      }
+      if (j.cuento) {
+        voeg("es", j.cuento.titulo.toLowerCase(), "infantil");
+        for (const [r] of j.cuento.lineas) voeg("es", r.toLowerCase(), "infantil");
+      }
     }
   }
   // Aprende a leer: korte stukjes (lettergrepen, woordjes) eerst, verhaalzinnen bij de zinnen.
