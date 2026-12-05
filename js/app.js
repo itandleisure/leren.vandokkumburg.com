@@ -27,7 +27,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 53;
+export const VERSIE = 54;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -825,9 +825,27 @@ async function startSpeeltijd() {
     const m = await import("https://familie.vandokkumburg.com/speeltijd.js");
     speeltijd = await m.speeltijd();
     if (speeltijd) speeltijd.op(() => { const el = document.getElementById("speeltijd"); if (el) el.outerHTML = speeltijdRegel(); });
+    if (speeltijd) telLeertijd();
   } catch (e) {
     console.warn("Speeltijd niet beschikbaar", e);
   }
+}
+// Leertijd: elke seconde dat het scherm aan is en het kind de laatste 30 seconden iets heeft gedaan, telt mee.
+// Is de leertijd van vandaag af (rooster in Beheer: "Eerst leren"), dan komt de gewone speeltijd vrij.
+function telLeertijd() {
+  let actief = 0, laatst = Date.now();
+  for (const ev of ["pointerdown", "keydown", "touchstart"]) addEventListener(ev, () => (actief = Date.now()), { passive: true, capture: true });
+  setInterval(() => {
+    const nu = Date.now(), d = Math.min(5, (nu - laatst) / 1000);
+    laatst = nu;
+    if (document.visibilityState !== "visible" || nu - actief > 30000 || !mijnProfiel(opslag.laatsteKind())) return;
+    const voor = speeltijd.stand();
+    const na = speeltijd.leer(d);
+    if (voor.leerNogSec > 0 && na && na.leerNogSec <= 0) {
+      melding(`<div class="groot-icoon">📚✅</div>Je leertijd zit erop!<br>Je mag nu ${na.dagMin} minuten gamen.`, 4000);
+      spreek(`Goed gedaan! Je leertijd zit erop. Je mag nu ${na.dagMin} minuten gamen.`);
+    }
+  }, 1000);
 }
 const mijnProfiel = (kindId) => speeltijd && ingelogd && opslag.kind(kindId)?.userId === ingelogd.id;
 function speeltijdGoed(kindId, ookSticker) {
@@ -844,6 +862,9 @@ const minuten = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60)
 function speeltijdRegel() {
   const s = speeltijd?.stand();
   if (!s || !s.beperkt) return '<p id="speeltijd" hidden></p>';
+  if (s.leerNogSec > 0)
+    return `<p id="speeltijd" class="speeltijd op">📚 Eerst nog <b>${minuten(Math.ceil(s.leerNogSec))}</b> leren, dan krijg je ${s.dagMin} minuten speeltijd.`
+      + (s.tegoedSec > 0 ? ` Je hebt al ${minuten(s.tegoedSec)} verdiend. <a href="https://familie.vandokkumburg.com/games/">Naar Games</a>` : "") + "</p>";
   const nog = !s.minPerBeloning ? `Vol stickerboek = +${boekMinuten()} min.` : s.maxBereikt ? "Je hebt vandaag alle extra minuten verdiend." : `Nog ${s.nogGoed} goed voor +${s.minPerBeloning} min.`;
   return s.tegoedSec > 0
     ? `<p id="speeltijd" class="speeltijd">🎮 Nog <b>${minuten(s.tegoedSec)}</b> speeltijd · ${nog} <a href="https://familie.vandokkumburg.com/games/">Naar Games</a></p>`
