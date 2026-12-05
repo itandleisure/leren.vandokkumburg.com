@@ -23,6 +23,11 @@ const API = process.env.ELEVENLABS_API || "https://api.elevenlabs.io/v1"; // and
 const SLEUTEL = process.env.ELEVENLABS_API_KEY;
 const MODEL = process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
 const DROOG = process.argv.includes("--droog");
+// Stemmen die Frans heeft goedgekeurd na het testlesje (december 2026).
+const STANDAARD_STEMMEN = {
+  nl: { id: "yO6w2xlECAQRFP6pX7Hw", naam: "Ruth - kinderverhalen" },
+  es: { id: "SDVJaMLoJa7wc3s2sn7d", naam: "Lydia" },
+};
 const STEM_INSTELLINGEN = { stability: 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: 0.9 };
 
 const leesJson = async (pad, anders) => {
@@ -68,6 +73,26 @@ async function kiesStem(taal) {
   return { id: stem.voice_id, naam: stem.name };
 }
 
+// Zorg dat een bibliotheekstem in het account staat (nodig om hem via de API te gebruiken).
+async function zorgVoorStem(taal, { id, naam }) {
+  try {
+    await api(`/voices/${id}`);
+    return { id, naam };
+  } catch (e) {
+    if (e.status !== 400 && e.status !== 404) throw e;
+  }
+  const zoek = new URLSearchParams({ language: taal, search: naam.split(" ")[0], page_size: "100" });
+  const { voices = [] } = await (await api(`/shared-voices?${zoek}`)).json();
+  const stem = voices.find((v) => v.voice_id === id);
+  if (!stem) throw new Error(`Stem ${naam} (${id}) niet gevonden in de bibliotheek`);
+  const r = await api(`/voices/add/${stem.public_owner_id}/${id}`, {
+    method: "POST",
+    body: JSON.stringify({ new_name: `Leren ${taal.toUpperCase()} - ${naam}`.slice(0, 60) }),
+  });
+  console.log(`Stem ${naam} toegevoegd aan het account.`);
+  return { id: (await r.json()).voice_id || id, naam };
+}
+
 async function resterendTegoed() {
   try {
     const s = await (await api("/user/subscription")).json();
@@ -91,8 +116,11 @@ async function main() {
     const ingesteld = process.env[`ELEVENLABS_STEM_${taal.toUpperCase()}`];
     if (ingesteld) stemmen[taal] = { id: ingesteld, naam: lijst.stemmen[taal]?.id === ingesteld ? lijst.stemmen[taal].naam : "ingesteld" };
     else if (lijst.stemmen[taal]?.id) stemmen[taal] = lijst.stemmen[taal];
-    else if (!DROOG) stemmen[taal] = await kiesStem(taal);
-    else stemmen[taal] = { id: "droog", naam: "droog" };
+    else if (DROOG) stemmen[taal] = STANDAARD_STEMMEN[taal];
+    else stemmen[taal] = await zorgVoorStem(taal, STANDAARD_STEMMEN[taal]).catch((e) => {
+      console.warn(e.message, "– ik kies zelf een stem.");
+      return kiesStem(taal);
+    });
   }
 
   // Wat ontbreekt nog (of is met een andere stem of ander model gemaakt)?
