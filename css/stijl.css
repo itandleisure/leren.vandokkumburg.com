@@ -270,6 +270,22 @@ main:has(.tafelspel) { max-width: 1040px; }
 .klapknoppen { display: flex; justify-content: center; align-items: center; gap: 1rem; flex-wrap: wrap; }
 
 
+/* rekenmachine */
+.rekenmachine { max-width: 24rem; margin: 0 auto; background: #2d3436; border-radius: 1.75rem; padding: 1rem; box-shadow: 0 10px 0 rgba(0,0,0,.18); }
+.rm-scherm { background: #dff9fb; border-radius: 1rem; padding: .6rem 1rem .8rem; text-align: right; margin-bottom: 1rem; min-height: 6.5rem; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.rm-som { color: #636e72; font-size: 1.25rem; font-weight: 700; min-height: 1.6rem; white-space: nowrap; }
+.rm-getal { font-size: clamp(2.6rem, 13vw, 3.4rem); font-weight: 800; color: var(--tekst); line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rm-getal.rm-klein { font-size: clamp(1.8rem, 9vw, 2.4rem); }
+.rm-getal.rm-melding { font-size: 1.2rem; white-space: normal; color: var(--rood); }
+.rm-toetsen { display: grid; grid-template-columns: repeat(4, 1fr); gap: .65rem; }
+.rm-toets { background: #fff; border-radius: 1rem; font-size: 2rem; font-weight: 800; padding: .7rem 0; box-shadow: 0 5px 0 #b2bec3; touch-action: manipulation; user-select: none; }
+.rm-toets:active { transform: translateY(3px); box-shadow: 0 2px 0 #b2bec3; }
+.rm-op { background: var(--paars-licht); color: var(--paars); box-shadow: 0 5px 0 #a29bfe; }
+.rm-op.aan { background: var(--paars); color: #fff; }
+.rm-wis { background: #fab1a0; color: #fff; box-shadow: 0 5px 0 #e17055; }
+.rm-is { background: var(--groen); color: #fff; box-shadow: 0 5px 0 #00876c; grid-row: span 2; }
+.rm-nul { grid-column: span 3; }
+
 /* telraam: rijen van 10 kralen (5 rood, 5 wit); kralen links tellen mee */
 .telraam { background: var(--kaart); border-radius: var(--rand); padding: .8rem; margin-top: 1rem; box-shadow: 0 8px 0 rgba(0,0,0,.12); user-select: none; -webkit-user-select: none; }
 .trtotaal { display: flex; justify-content: space-between; align-items: baseline; padding: 0 .3rem .5rem; color: #636e72; font-weight: 700; min-height: 2.6rem; }
