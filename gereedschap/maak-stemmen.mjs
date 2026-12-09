@@ -1,6 +1,7 @@
 // Zet alle voorleesteksten één keer om naar mp3 met ElevenLabs en bewaart ze in geluid/.
 // Draait vanzelf in GitHub Actions (.github/workflows/stemmen.yml). Alleen teksten die nog
 // geen geluid hebben kosten tegoed; de rest wordt overgeslagen.
+// Tegoed: Creator-abonnement (ruim 130.000 tekens per maand), genoeg om alles in één ronde te maken.
 //
 // Omgeving:
 //   ELEVENLABS_API_KEY   verplicht (GitHub secret)
