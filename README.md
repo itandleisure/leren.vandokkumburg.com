@@ -47,7 +47,7 @@ Woorden en zinnen staan in `js/woorden.js`, klanken en sílabas in `js/klanken.j
 Woorden, letters, zinnen en uitleg worden voorgelezen met een opgenomen menselijke stem uit `geluid/`. Elke tekst wordt één keer omgezet naar een mp3, dus luisteren kost niets. Staat een tekst er (nog) niet bij, dan leest de browser hem zelf voor zoals vroeger.
 
 - `gereedschap/teksten.mjs` verzamelt alle voorleesteksten uit de woordenlijsten, belangrijkste eerst (woorden, letters, lettergrepen, tafels, zinnen, uitleg bij sommen). De sommen tot 100 (niveau 5 en 7) zijn duizenden verschillende zinnen; die leest de browser voor.
-- `gereedschap/maak-stemmen.mjs` maakt de ontbrekende mp3's en houdt `geluid/lijst.json` bij. Stemmen: Ruth (kinderverhalen, Nederlands) en Lydia (Spaans uit Spanje) uit de ElevenLabs-bibliotheek, gekozen na een testlesje.
+- `gereedschap/maak-stemmen.mjs` maakt de ontbrekende mp3's en houdt `geluid/lijst.json` bij. Stemmen: Daantje (Nederlands) en Lydia (Spaans uit Spanje) uit de ElevenLabs-bibliotheek, met het model Eleven v4, gekozen na een luistertest in december 2026.
 - De workflow **Stemmen maken** draait vanzelf als de woordenlijsten veranderen, en elke maandag om af te maken wat vorige keer niet meer in het maandtegoed paste. Alles samen is ongeveer 40.000 tekens (52.000 met Aprende a leer); het Starter-abonnement geeft 40.000 per maand, dus na twee maanden is alles klaar.
 
 Eenmalig instellen:
@@ -56,6 +56,8 @@ Eenmalig instellen:
 3. GitHub → **Actions → Stemmen maken → Run workflow**. Na een paar minuten staan de stemmen live.
 
 Andere stem? Kies er een in de ElevenLabs Voice Library, kopieer de voice ID en zet hem bij **Settings → Secrets and variables → Actions → Variables** als `ELEVENLABS_STEM_NL` of `ELEVENLABS_STEM_ES`. Bij de volgende ronde wordt alles opnieuw gemaakt met die stem (dat kost weer tegoed).
+
+Ander model? Zet bij **Variables** `ELEVENLABS_MODEL` (standaard `eleven_v4`). Bij een wissel van stem of model wordt alles stap voor stap opnieuw gemaakt (ongeveer 54.000 tekens, dus verdeeld over twee maandtegoeden). Tot een tekst aan de beurt is, blijft de oude opname gewoon spelen.
 
 ## Voortgang centraal
 
