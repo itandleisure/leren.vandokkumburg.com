@@ -270,21 +270,23 @@ main:has(.tafelspel) { max-width: 1040px; }
 .klapknoppen { display: flex; justify-content: center; align-items: center; gap: 1rem; flex-wrap: wrap; }
 
 
-/* rekenmachine */
-.rekenmachine { max-width: 24rem; margin: 0 auto; background: #2d3436; border-radius: 1.75rem; padding: 1rem; box-shadow: 0 10px 0 rgba(0,0,0,.18); }
-.rm-scherm { background: #dff9fb; border-radius: 1rem; padding: .6rem 1rem .8rem; text-align: right; margin-bottom: 1rem; min-height: 6.5rem; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
-.rm-som { color: #636e72; font-size: 1.25rem; font-weight: 700; min-height: 1.6rem; white-space: nowrap; }
-.rm-getal { font-size: clamp(2.6rem, 13vw, 3.4rem); font-weight: 800; color: var(--tekst); line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.rm-getal.rm-klein { font-size: clamp(1.8rem, 9vw, 2.4rem); }
-.rm-getal.rm-melding { font-size: 1.2rem; white-space: normal; color: var(--rood); }
-.rm-toetsen { display: grid; grid-template-columns: repeat(4, 1fr); gap: .65rem; }
-.rm-toets { background: #fff; border-radius: 1rem; font-size: 2rem; font-weight: 800; padding: .7rem 0; box-shadow: 0 5px 0 #b2bec3; touch-action: manipulation; user-select: none; }
-.rm-toets:active { transform: translateY(3px); box-shadow: 0 2px 0 #b2bec3; }
-.rm-op { background: var(--paars-licht); color: var(--paars); box-shadow: 0 5px 0 #a29bfe; }
-.rm-op.aan { background: var(--paars); color: #fff; }
-.rm-wis { background: #fab1a0; color: #fff; box-shadow: 0 5px 0 #e17055; }
-.rm-is { background: var(--groen); color: #fff; box-shadow: 0 5px 0 #00876c; grid-row: span 2; }
-.rm-nul { grid-column: span 3; }
+/* rekenmachine: strak en donker, ronde knoppen, oranje bewerkingen */
+.spelkaart .icoon .rm-icoon { width: 3.4rem; height: 3.4rem; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.rekenmachine { max-width: 22rem; margin: 0 auto; background: #000; border-radius: 2rem; padding: 1.1rem 1rem 1.2rem; box-shadow: 0 14px 40px rgba(0,0,0,.35); font-family: -apple-system, "SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif; }
+.rm-scherm { color: #fff; text-align: right; padding: 1.5rem .5rem .6rem; min-height: 8rem; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.rm-som { color: #8e8e93; font-size: 1.3rem; font-weight: 400; min-height: 1.7rem; white-space: nowrap; }
+.rm-getal { font-size: clamp(3.2rem, 16vw, 4.4rem); font-weight: 300; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.rm-getal.rm-klein { font-size: clamp(2rem, 10vw, 2.8rem); }
+.rm-getal.rm-melding { font-size: 1.2rem; font-weight: 400; white-space: normal; color: #ff9f0a; letter-spacing: 0; }
+.rm-toetsen { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; }
+.rm-toets { aspect-ratio: 1; border-radius: 999px; background: #333; color: #fff; font-size: clamp(1.6rem, 7.5vw, 2.1rem); font-weight: 400; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: filter .15s, background .15s; }
+.rm-toets:active { filter: brightness(1.5); }
+.rm-wis { background: #a5a5a5; color: #000; font-weight: 500; }
+.rm-wis:active { filter: brightness(1.25); }
+.rm-op, .rm-is { background: #ff9f0a; color: #fff; font-size: clamp(1.9rem, 9vw, 2.5rem); }
+.rm-op.aan { background: #fff; color: #ff9f0a; }
+.rm-breed, .rm-nul { grid-column: span 2; aspect-ratio: auto; }
+.rm-nul { grid-column: span 3; text-align: left; padding-left: 9%; }
 
 /* telraam: rijen van 10 kralen (5 rood, 5 wit); kralen links tellen mee */
 .telraam { touch-action: manipulation; background: var(--kaart); border-radius: var(--rand); padding: .8rem; margin-top: 1rem; box-shadow: 0 8px 0 rgba(0,0,0,.12); user-select: none; -webkit-user-select: none; }

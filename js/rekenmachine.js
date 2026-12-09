@@ -19,6 +19,13 @@ function reken(a, op, b) {
   return { uit, rest: a - uit * b };
 }
 
+// Icoon voor het blokje: een strak, donker rekenmachientje (geen emoji).
+export const REKENMACHINE_ICOON = `<svg class="rm-icoon" viewBox="0 0 60 60" role="img" aria-label="Rekenmachine">
+  <rect width="60" height="60" rx="14" fill="#1c1c1e"/>
+  <rect x="11" y="9" width="38" height="11" rx="3" fill="#3a3a3c"/>
+  ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((k) => `<circle cx="${14.5 + k * 10.3}" cy="${27 + r * 8.6}" r="3.6" fill="${k === 3 ? "#ff9f0a" : r === 0 ? "#a5a5a5" : "#505050"}"/>`).join("")).join("")}
+</svg>`;
+
 export function openRekenmachine({ app, toon, terug, piep, zetOpruimen }) {
   // invoer: het getal dat nu getypt wordt (tekst); a en op: het eerste getal en de bewerking;
   // som: de regel boven het grote getal; groot: wat er groot staat als het geen gewoon getal is
@@ -29,24 +36,24 @@ export function openRekenmachine({ app, toon, terug, piep, zetOpruimen }) {
 
   toon(`
     <button class="terug" id="terug">← Terug</button>
-    <h1>🧮 Rekenmachine</h1>
+    <h1>Rekenmachine</h1>
     <div class="rekenmachine">
       <div class="rm-scherm" aria-live="polite">
         <div class="rm-som" id="rm-som">&nbsp;</div>
         <div class="rm-getal" id="rm-getal">0</div>
       </div>
       <div class="rm-toetsen">
-        <button class="rm-toets rm-wis" data-k="C" aria-label="Alles wissen">C</button>
+        <button class="rm-toets rm-wis rm-breed" data-k="C" aria-label="Alles wissen">C</button>
         <button class="rm-toets rm-wis" data-k="⌫" aria-label="Eén cijfer weg">⌫</button>
         <button class="rm-toets rm-op" data-k="/" aria-label="Delen">:</button>
-        <button class="rm-toets rm-op" data-k="*" aria-label="Keer">×</button>
         ${[7, 8, 9].map((c) => `<button class="rm-toets" data-k="${c}">${c}</button>`).join("")}
-        <button class="rm-toets rm-op" data-k="-" aria-label="Min">−</button>
+        <button class="rm-toets rm-op" data-k="*" aria-label="Keer">×</button>
         ${[4, 5, 6].map((c) => `<button class="rm-toets" data-k="${c}">${c}</button>`).join("")}
-        <button class="rm-toets rm-op" data-k="+" aria-label="Plus">+</button>
+        <button class="rm-toets rm-op" data-k="-" aria-label="Min">−</button>
         ${[1, 2, 3].map((c) => `<button class="rm-toets" data-k="${c}">${c}</button>`).join("")}
-        <button class="rm-toets rm-is" data-k="=" aria-label="Is">=</button>
+        <button class="rm-toets rm-op" data-k="+" aria-label="Plus">+</button>
         <button class="rm-toets rm-nul" data-k="0">0</button>
+        <button class="rm-toets rm-is" data-k="=" aria-label="Is">=</button>
       </div>
     </div>
   `);
