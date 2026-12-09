@@ -363,5 +363,3 @@ main:has(.tafelspel) { max-width: 1040px; }
 .cf-melding { color: var(--rood); font-weight: 700; min-height: 1.2em; margin: 0; }
 .cf-menu { margin-top: 1rem; }
 .cf-toetsen[hidden], .cf-help[hidden] { display: none; }
-.cf-knoppen { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; }
-.cf-knoppen .cf-help { font-size: 1.15rem; }
