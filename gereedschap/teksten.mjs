@@ -6,6 +6,7 @@ import { ES_WOORDEN, bouwNivelesES, bouwSilabas } from "../js/es-woorden.js";
 import { hakNL, silabasES } from "../js/hakken.js";
 import { ALFABET } from "../js/overtrekken.js";
 import { maakSom, maakTelvraag } from "../js/rekenen.js";
+import { LOF } from "../js/lof.js";
 
 // Aprende a leer (js/lectura.js) doet mee zodra dat spel op de site staat.
 const infantil = await import("../js/infantil.js").catch(() => null);
@@ -33,8 +34,7 @@ export function alleTeksten({ metSommen = true } = {}) {
   for (const lijst of Object.values(SILABAS)) for (const w of lijst) voeg("es", w.w, "woorden");
 
   // 2. Complimentjes, letters en vaste zinnetjes
-  voeg("nl", "Goed zo!", "zinnetjes");
-  voeg("es", "¡Muy bien!", "zinnetjes");
+  for (const [taal, lijst] of Object.entries(LOF)) for (const z of lijst) voeg(taal, z, "zinnetjes");
   for (const [taal, abc] of Object.entries(ALFABET)) {
     for (const l of abc.letters) {
       const naam = abc.namen[l];

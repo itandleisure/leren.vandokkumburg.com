@@ -16,6 +16,7 @@ import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "
 import { openRekenmachine, REKENMACHINE_ICOON } from "./rekenmachine.js";
 import { maakTelraam } from "./telraam.js";
 import { openCijferen } from "./cijferen.js";
+import { lof } from "./lof.js";
 
 const app = document.getElementById("app");
 
@@ -30,7 +31,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 63;
+export const VERSIE = 64;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -968,7 +969,7 @@ function speelKlanken(kindId, soortId, recent = []) {
       if (b.dataset.l === letter) {
         b.classList.add("goed");
         app.querySelectorAll(".letter").forEach((x) => (x.disabled = true));
-        spreekReeks([[soort.goed, soort.taal], [woord.w, soort.taal]]);
+        spreekReeks([[lof(soort.taal), soort.taal], [woord.w, soort.taal]]);
         verwerkKlank(kindId, soort, eersteKeer);
         setTimeout(() => speelKlanken(kindId, soortId, [...recent, letter].slice(-4)), 1800);
       } else {
@@ -1096,7 +1097,7 @@ function speelSilabario(kindId, nr) {
           document.querySelector("#luister .groot-oor").textContent = "🔊";
           const rest = woord.slice(g.length);
           document.getElementById("voorbeeld").innerHTML = `${plaatje} <b>${esc(woord.slice(0, g.length).toUpperCase())}</b>${esc(rest.toUpperCase())}`;
-          spreekReeks([["¡Muy bien!", "es-ES"], [`${g}, de ${woord}`, "es-ES"]]);
+          spreekReeks([[lof("es"), "es-ES"], [`${g}, de ${woord}`, "es-ES"]]);
           vraagNr++;
           later(vraag, 2600);
         } else {
@@ -1124,7 +1125,7 @@ function speelSilabario(kindId, nr) {
       <button class="link" id="nog">🔁 Otra vez</button>
       <button class="link" id="kies">Elegir letra</button>
     `);
-    spreek("¡Muy bien!", "es-ES");
+    spreek(lof("es"), "es-ES");
     if (volgende !== null) document.getElementById("volgende").onclick = () => speelSilabario(kindId, volgende);
     document.getElementById("nog").onclick = () => speelSilabario(kindId, nr);
     document.getElementById("kies").onclick = () => silabarioKiezen(kindId);
