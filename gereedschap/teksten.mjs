@@ -46,9 +46,12 @@ export function alleTeksten({ metSommen = true } = {}) {
   voeg("es", "Escucha", "zinnetjes");
   voeg("es", "¡Ahora tú!", "zinnetjes");
   for (const r of SILABARIO) {
-    for (const [g, [woord]] of Object.entries(r.voorbeelden)) {
+    for (const [g, lijst] of Object.entries(r.voorbeelden)) {
       voeg("es", g, "silabario");
-      voeg("es", `${g}, de ${woord}`, "silabario");
+      for (const [woord] of lijst) {
+        voeg("es", woord, "silabario");
+        voeg("es", `${g}, de ${woord}`, "silabario");
+      }
     }
   }
   // Mis primeras letras (js/infantil.js)

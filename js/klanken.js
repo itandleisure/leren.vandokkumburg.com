@@ -51,14 +51,65 @@ export const SILABA_NIVEAUS = [
 
 // Silabario (MA ME MI MO MU): per letter de vijf lettergrepen, zoals in Infantil.
 // Volgorde zoals de meeste Spaanse scholen: eerst de klinkers, dan m, p, l, s, t, n, d.
-// Bij elke lettergreep een bekend woord met plaatje ("mo de mono").
+// Bij elke lettergreep een paar bekende woorden met plaatje ("mo de mono"). Het spel kiest
+// elke keer een ander woord, zodat een kind niet twee keer hetzelfde voorbeeld hoort.
+// Het eerste woord is het vaste voorbeeld (zoals op de kaartjes van school).
+const v = (tekst) => tekst.split(", ").map((x) => x.split(" "));
 export const SILABARIO = [
-  { letra: "", naam: "A E I O U", voorbeelden: { a: ["abeja", "🐝"], e: ["elefante", "🐘"], i: ["imán", "🧲"], o: ["oso", "🐻"], u: ["uva", "🍇"] } },
-  { letra: "m", voorbeelden: { ma: ["mano", "✋"], me: ["melón", "🍈"], mi: ["micrófono", "🎤"], mo: ["mono", "🐒"], mu: ["muñeca", "🪆"] } },
-  { letra: "p", voorbeelden: { pa: ["pato", "🦆"], pe: ["pera", "🍐"], pi: ["piña", "🍍"], po: ["pollito", "🐤"], pu: ["pulpo", "🐙"] } },
-  { letra: "l", voorbeelden: { la: ["lápiz", "✏️"], le: ["león", "🦁"], li: ["limón", "🍋"], lo: ["lobo", "🐺"], lu: ["luna", "🌙"] } },
-  { letra: "s", voorbeelden: { sa: ["sapo", "🐸"], se: ["seta", "🍄"], si: ["silla", "🪑"], so: ["sopa", "🍲"], su: ["superhéroe", "🦸"] } },
-  { letra: "t", voorbeelden: { ta: ["taza", "☕"], te: ["tetera", "🫖"], ti: ["tigre", "🐅"], to: ["tomate", "🍅"], tu: ["tulipán", "🌷"] } },
-  { letra: "n", voorbeelden: { na: ["nariz", "👃"], ne: ["nene", "👶"], ni: ["niño", "🧒"], no: ["noria", "🎡"], nu: ["nube", "☁️"] } },
-  { letra: "d", voorbeelden: { da: ["dado", "🎲"], de: ["dedo", "👆"], di: ["dinosaurio", "🦕"], do: ["dónut", "🍩"], du: ["ducha", "🚿"] } },
+  { letra: "", naam: "A E I O U", voorbeelden: {
+    a: v("abeja 🐝, araña 🕷️, avión ✈️, árbol 🌳, ardilla 🐿️, ancla ⚓"),
+    e: v("elefante 🐘, estrella ⭐, erizo 🦔, escoba 🧹, espejo 🪞"),
+    i: v("imán 🧲, isla 🏝️, iglesia ⛪, iguana 🦎"),
+    o: v("oso 🐻, ojo 👁️, oreja 👂, oveja 🐑, ola 🌊"),
+    u: v("uva 🍇, uña 💅, unicornio 🦄, uno 1️⃣"),
+  } },
+  { letra: "m", voorbeelden: {
+    ma: v("mano ✋, mapa 🗺️, maleta 🧳, mariposa 🦋, manzana 🍎"),
+    me: v("melón 🍈, mesa 🍽️, medusa 🪼, medalla 🏅, melocotón 🍑"),
+    mi: v("micrófono 🎤, mitones 🧤, microscopio 🔬, mirar 👀"),
+    mo: v("mono 🐒, moto 🏍️, mochila 🎒, mosca 🪰, moneda 🪙"),
+    mu: v("muñeca 🪆, música 🎵, mundo 🌍, murciélago 🦇, mujer 👩"),
+  } },
+  { letra: "p", voorbeelden: {
+    pa: v("pato 🦆, pan 🍞, pájaro 🐦, payaso 🤡, paraguas ☂️, patata 🥔"),
+    pe: v("pera 🍐, perro 🐕, pelota ⚽, pez 🐟, pepino 🥒"),
+    pi: v("piña 🍍, pizza 🍕, pirata 🏴‍☠️, pingüino 🐧, pino 🌲"),
+    po: v("pollito 🐤, pollo 🍗, policía 👮, polo 🍧"),
+    pu: v("pulpo 🐙, puño 👊, puma 🐆, pupa 🩹"),
+  } },
+  { letra: "l", voorbeelden: {
+    la: v("lápiz ✏️, lagarto 🦎, lata 🥫, lazo 🎀"),
+    le: v("león 🦁, leche 🥛, lechuga 🥬, lengua 👅, leña 🪵"),
+    li: v("limón 🍋, libro 📖, linterna 🔦, lista 📝"),
+    lo: v("lobo 🐺, loro 🦜, lombriz 🪱"),
+    lu: v("luna 🌙, lupa 🔍, luz 💡, lunes 📅"),
+  } },
+  { letra: "s", voorbeelden: {
+    sa: v("sapo 🐸, sandía 🍉, salchicha 🌭, sal 🧂"),
+    se: v("seta 🍄, semáforo 🚦, serpiente 🐍"),
+    si: v("silla 🪑, sirena 🧜‍♀️, siete 7️⃣"),
+    so: v("sopa 🍲, sol ☀️, sofá 🛋️, sombrero 👒, sobre ✉️"),
+    su: v("superhéroe 🦸, sushi 🍣, suma ➕"),
+  } },
+  { letra: "t", voorbeelden: {
+    ta: v("taza ☕, tarta 🎂, taco 🌮, tambor 🥁, taxi 🚕"),
+    te: v("tetera 🫖, teléfono 📱, tenedor 🍴, tele 📺, telaraña 🕸️"),
+    ti: v("tigre 🐅, tijeras ✂️, tiburón 🦈, tienda ⛺"),
+    to: v("tomate 🍅, toro 🐂, tortuga 🐢, tobogán 🛝, torre 🗼"),
+    tu: v("tulipán 🌷, tucán 🐦, tuba 🎺, tuerca 🔩"),
+  } },
+  { letra: "n", voorbeelden: {
+    na: v("nariz 👃, naranja 🍊, nave 🚀, nadar 🏊"),
+    ne: v("nene 👶, nevera 🧊, negro ⚫, nenúfar 🪷"),
+    ni: v("niño 🧒, nido 🪺, niña 👧, nieve ❄️"),
+    no: v("noria 🎡, noche 🌃, nota 🎵"),
+    nu: v("nube ☁️, nutria 🦦, nuez 🌰, nudo 🪢, nueve 9️⃣"),
+  } },
+  { letra: "d", voorbeelden: {
+    da: v("dado 🎲, dardo 🎯, danza 💃"),
+    de: v("dedo 👆, delfín 🐬, dentista 🦷, desierto 🏜️"),
+    di: v("dinosaurio 🦕, dinero 💰, disco 💿, diamante 💎"),
+    do: v("dónut 🍩, doctor 🧑‍⚕️, dos 2️⃣, dormir 😴"),
+    du: v("ducha 🚿, dulce 🍬, duende 🧝"),
+  } },
 ];

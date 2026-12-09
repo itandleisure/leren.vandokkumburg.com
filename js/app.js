@@ -27,7 +27,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 55;
+export const VERSIE = 56;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -999,9 +999,16 @@ function speelSilabario(kindId, nr) {
   const reeks = SILABARIO[nr];
   const grepen = Object.keys(reeks.voorbeelden);
   // Elke lettergreep twee keer, door elkaar, en nooit twee keer dezelfde achter elkaar.
-  let vragen;
-  do vragen = schud([...grepen, ...grepen]).slice(0, SILABARIO_RONDE);
-  while (vragen.some((g, i) => g === vragen[i - 1]));
+  let volgorde;
+  do volgorde = schud([...grepen, ...grepen]).slice(0, SILABARIO_RONDE);
+  while (volgorde.some((g, i) => g === volgorde[i - 1]));
+  // Per lettergreep de voorbeeldwoorden door elkaar, zodat het tweede keer een ander woord is.
+  const stapels = Object.fromEntries(grepen.map((g) => [g, schud([...reeks.voorbeelden[g]])]));
+  // Om en om: eerst het stukje horen ("mi … mi"), dan een plaatje met woord ("¿Con qué sílaba empieza micrófono?").
+  const vragen = volgorde.map((g, i) => {
+    const [woord, plaatje] = stapels[g].shift() || reeks.voorbeelden[g][0];
+    return { g, woord, plaatje, metWoord: i % 2 === 1 };
+  });
   let vraagNr = 0, goedInEenKeer = 0;
   let gestopt = false;
   const later = (f, ms) => setTimeout(() => gestopt || f(), ms);
@@ -1017,7 +1024,9 @@ function speelSilabario(kindId, nr) {
         <span class="groot-oor">🔊</span>
         <span class="voorbeeld" id="voorbeeld"></span>
       </button>
-      ${tweetalig("Welk stukje hoor je?", "¿Qué sílaba oyes?")}
+      ${vragen[vraagNr]?.metWoord
+        ? tweetalig("Met welk stukje begint het?", "¿Con qué sílaba empieza?")
+        : tweetalig("Welk stukje hoor je?", "¿Qué sílaba oyes?")}
       <div class="silabariotegels">
         ${grepen.map((g) => `<button class="optie tegel" data-g="${g}">${g.toUpperCase()}</button>`).join("")}
       </div>
@@ -1042,8 +1051,12 @@ function speelSilabario(kindId, nr) {
   const vraag = () => {
     if (vraagNr >= vragen.length) return einde();
     scherm();
-    const g = vragen[vraagNr];
-    const zeg = () => spreekTweeKeer(g, 1200, "es-ES");
+    const { g, woord, plaatje, metWoord } = vragen[vraagNr];
+    const zeg = () => spreekTweeKeer(metWoord ? woord : g, 1200, "es-ES");
+    if (metWoord) {
+      document.querySelector("#luister .groot-oor").textContent = plaatje;
+      document.getElementById("voorbeeld").textContent = woord.toUpperCase();
+    }
     document.getElementById("luister").onclick = zeg;
     let eersteKeer = true;
     app.querySelectorAll(".tegel").forEach((b) => {
@@ -1052,7 +1065,7 @@ function speelSilabario(kindId, nr) {
           b.classList.add("goed");
           app.querySelectorAll(".tegel").forEach((x) => (x.disabled = true));
           if (eersteKeer) { geefSter(kindId); goedInEenKeer++; }
-          const [woord, plaatje] = reeks.voorbeelden[g];
+          document.querySelector("#luister .groot-oor").textContent = "🔊";
           const rest = woord.slice(g.length);
           document.getElementById("voorbeeld").innerHTML = `${plaatje} <b>${esc(woord.slice(0, g.length).toUpperCase())}</b>${esc(rest.toUpperCase())}`;
           spreekReeks([["¡Muy bien!", "es-ES"], [`${g}, de ${woord}`, "es-ES"]]);
