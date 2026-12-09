@@ -250,7 +250,16 @@
   "Als het donker is, doe je mij aan. Wat ben ik?": {"f":"nl/7e44503ce062f135.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
   "Ik heb bladzijden en je kunt mij lezen. Wat ben ik?": {"f":"nl/2e9606967803d198.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
   "Ik heb twee wielen en trappers. Wat ben ik?": {"f":"nl/ac139a0527c6873b.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
-  "Een koning draagt mij op zijn hoofd. Wat ben ik?": {"f":"nl/c5c1233120734b5a.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"}
+  "Een koning draagt mij op zijn hoofd. Wat ben ik?": {"f":"nl/c5c1233120734b5a.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Super!": {"f":"nl/5868cd62f5bed2d1.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Knap gedaan!": {"f":"nl/c2ab553e9d238325.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Helemaal goed!": {"f":"nl/f2e1472d2620ec59.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Wat goed!": {"f":"nl/af22eea944745053.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Top!": {"f":"nl/dee726818a909857.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Geweldig!": {"f":"nl/e3ad481d351d92fe.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Prima!": {"f":"nl/ef7209d8ef7f7a14.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Netjes!": {"f":"nl/a6150a2eaeee9463.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"},
+  "Hoera, goed!": {"f":"nl/b647cd49c6fb8b65.mp3","s":"5pgkLSuItdAOUCjok3EW","m":"eleven_v4"}
 },
 "es": {
   "mano": {"f":"es/75602c29f6287ac9.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
@@ -3175,6 +3184,15 @@
   "do, de dormir": {"f":"es/b3119bfba351248d.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
   "du, de dulce": {"f":"es/b5a0e0e40362eb7e.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
   "duende": {"f":"es/cdfcc5e72a88bf9e.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
-  "du, de duende": {"f":"es/9ca159b8063f81ce.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"}
+  "du, de duende": {"f":"es/9ca159b8063f81ce.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Genial!": {"f":"es/c39679a5fd1aa8eb.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Estupendo!": {"f":"es/ee1431e8c755eb4c.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Perfecto!": {"f":"es/ce3830bced42e2c5.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Fantástico!": {"f":"es/14c9be31b14791b2.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Bravo!": {"f":"es/d19f42cd1ad1fde8.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Qué bien!": {"f":"es/05701e40042f212d.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Excelente!": {"f":"es/cebfd8168b6acb5c.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Así se hace!": {"f":"es/866c41162896e645.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"},
+  "¡Bien hecho!": {"f":"es/6e5ae108ffcd13d3.mp3","s":"SDVJaMLoJa7wc3s2sn7d","m":"eleven_v4"}
 }
 }
