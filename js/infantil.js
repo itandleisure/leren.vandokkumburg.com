@@ -17,6 +17,7 @@
 
 import { overtrek, ALFABET } from "./overtrekken.js";
 import { silabasES } from "./hakken.js";
+import { lof } from "./lof.js";
 import { stijl as routeStijl } from "./leesroute.js";
 
 const TAAL = "es-ES";
@@ -251,14 +252,19 @@ const SPELLEN = {
     keuzes(r, RONDES, (i) => {
       const l = doelen[i % doelen.length];
       const opties = schud([l, ...schud(bekend.filter((x) => x !== l)).slice(0, i < 2 ? 2 : 3)]);
+      // Een plaatje met het woord erbij, zodat je ziet waar het over gaat (de eerste letter gekleurd).
+      const vb = schud(WOORDEN[l] || [])[0];
+      const w = vb ? groot(vb[0]) : "";
       return {
         soort: "letter",
-        vak: `<div class="ki-klank">🔎</div>`,
+        vak: vb
+          ? `<div class="ki-busca"><span class="ki-busca-pl">${vb[1]}</span><b class="ki-busca-w"><span>${c.esc(w[0])}</span>${c.esc(w.slice(1))}</b></div>`
+          : `<div class="ki-klank">🔎</div>`,
         opdracht: c.tweetalig(`Waar is de <b>${l}</b>?`, `¿Dónde está la <b>${naamLetter(l)}</b>?`),
         zegVraag: () => zeg(`¿Dónde está la ${naamLetter(l)}?`),
         knoppen: opties,
         goed: (n) => opties[n] === l,
-        bijGoed: () => zeg(`¡Muy bien! La ${naamLetter(l)}.`),
+        bijGoed: () => (vb ? reeks(`¡Muy bien! La ${naamLetter(l)}.`, vb[0]) : zeg(`¡Muy bien! La ${naamLetter(l)}.`)),
       };
     }, klaar);
   },
@@ -289,7 +295,7 @@ const SPELLEN = {
           b.classList.add("goed");
           tegels.forEach((x) => (x.disabled = true));
           punt(r, eerste);
-          reeks("¡Muy bien!", g);
+          reeks(lof("es"), g);
           i++;
           later(vraag, 1600);
         } else { b.classList.add("fout"); b.disabled = true; eerste = false; zegG(); }
@@ -541,7 +547,7 @@ function fin(r) {
     <button class="lr-knop" id="kaart">🗺️ Naar de kaart · Al mapa</button>
     ${sterren < 3 ? `<button class="lr-knop" id="nogmaals">🔁 Otra vez</button>` : ""}
   `);
-  zeg(sterren === 3 ? "¡Genial! ¡Tres estrellas!" : "¡Muy bien!");
+  zeg(sterren === 3 ? "¡Genial! ¡Tres estrellas!" : lof("es"));
   if (vol) document.getElementById("volgende").onclick = () => paso(vol.nr);
   document.getElementById("kaart").onclick = mapa;
   const nog = document.getElementById("nogmaals");
@@ -566,6 +572,10 @@ function stijl() {
 .ki-groteletter { font-size: clamp(6rem, 30vw, 10rem); font-weight: 800; color: var(--paars); line-height: 1; background: none; }
 .ki-groteletter.klein { font-size: clamp(3rem, 14vw, 5rem); }
 .ki-vbs { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .6rem; }
+.ki-busca { display: flex; flex-direction: column; align-items: center; gap: .2rem; }
+.ki-busca-pl { font-size: clamp(3.5rem, 16vw, 5rem); line-height: 1.1; }
+.ki-busca-w { font-size: 1.8rem; letter-spacing: .05em; color: var(--paars); }
+.ki-busca-w span { color: #e17055; }
 .ki-vb { background: var(--paars-licht); border-radius: 1rem; padding: .5rem .8rem; display: flex; flex-direction: column; align-items: center; }
 .ki-vb span { font-size: 2.6rem; line-height: 1.1; }
 .ki-vb b { font-size: 1.1rem; color: var(--paars); }
