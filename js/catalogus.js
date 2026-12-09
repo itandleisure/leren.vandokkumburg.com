@@ -37,6 +37,7 @@ export const CATALOGUS = [
     s("sommen", "➕", "Sommen", "groot"),
     s("tafels", "✖️", "Tafels", "groot"),
     s("rekenrace", "🏁", "Rekenrace", "groot"),
+    s("rekenmachine", "🧮", "Rekenmachine", "groot"),
   ] },
 ];
 

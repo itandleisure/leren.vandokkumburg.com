@@ -13,6 +13,7 @@ import * as leerstof from "./instellingen.js";
 import { VOOR } from "./catalogus.js";
 import { toonLeerstof } from "./leerstof-beheer.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
+import { openRekenmachine } from "./rekenmachine.js";
 
 const app = document.getElementById("app");
 
@@ -27,7 +28,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 56;
+export const VERSIE = 57;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -285,6 +286,13 @@ const VAKKEN = [
         icoon: "🏁",
         sub: () => "Zo veel mogelijk sommen in 60 seconden",
         start: (kindId) => rekenraceMenu(kindId),
+      },
+      {
+        id: "rekenmachine",
+        titel: "Rekenmachine",
+        icoon: "🧮",
+        sub: () => "Plus, min, keer en delen · Calculadora",
+        start: (kindId) => openRekenmachine({ app, toon, piep, terug: () => terugNaarVak(kindId), zetOpruimen: (fn) => (opruimen = fn) }),
       },
     ],
   },
