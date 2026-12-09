@@ -322,3 +322,44 @@ main:has(.tafelspel) { max-width: 1040px; }
 .trschakel { display: flex; justify-content: center; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
 .trschakel button { background: rgba(255,255,255,.3); color: #fff; font-weight: 700; border-radius: 999px; padding: .4rem 1rem; }
 .trschakel button.aan { background: #fff; color: var(--paars); }
+
+/* Onder elkaar: cijferend optellen en aftrekken (js/cijferen.js) */
+.cf-vak { padding: 1rem .5rem 1.25rem; min-height: 0; }
+.cf-som {
+  --cel: min(4.2rem, calc((100vw - 3.5rem) / var(--kol)));
+  display: grid; grid-template-columns: repeat(var(--kol), var(--cel)); justify-content: center;
+  font-weight: 800; font-variant-numeric: tabular-nums; color: var(--tekst);
+}
+.cf-som.schud { animation: schud .4s; }
+.cf-cel { height: calc(var(--cel) * 1.15); display: flex; align-items: center; justify-content: center; font-size: calc(var(--cel) * .78); line-height: 1; background: none; padding: 0; border-radius: .6rem; position: relative; }
+.cf-hulp { height: calc(var(--cel) * .62); font-size: calc(var(--cel) * .42); color: var(--rood); align-items: flex-end; }
+.cf-hulp b, .cf-geleend { color: var(--rood); font-size: .55em; vertical-align: super; margin-right: .02em; }
+.cf-hulp b { font-size: 1em; vertical-align: baseline; }
+.cf-boven s { text-decoration-color: var(--rood); text-decoration-thickness: .09em; color: #8a9399; }
+.cf-teken { color: var(--paars); }
+.cf-nu { background: #fff4d6; }
+.cf-boven.cf-nu { border-radius: .6rem .6rem 0 0; }
+.cf-onder.cf-nu { border-radius: 0 0 .6rem .6rem; }
+.cf-leen { cursor: pointer; color: inherit; }
+.cf-leen:active { background: var(--paars-licht); }
+.cf-puls { animation: cfpuls 1s ease-in-out infinite; }
+@keyframes cfpuls { 50% { background: #ffd8cc; box-shadow: 0 0 0 3px var(--rood); } }
+.cf-streep { grid-column: 1 / -1; height: .3rem; background: var(--tekst); border-radius: 99px; margin: .2rem 0 .35rem; }
+.cf-antw { color: var(--paars); }
+.cf-antw.cf-actief { outline: 3px dashed var(--paars); outline-offset: -4px; background: var(--paars-licht); }
+.cf-doel { color: var(--rood); outline: 3px dashed var(--rood); outline-offset: -3px; cursor: pointer; font-weight: 800; }
+.cf-hint { color: #fff; font-size: 1.1rem; font-weight: 700; min-height: 1.6em; margin: .6rem .25rem; line-height: 1.4; }
+.cf-hint.fout { color: #fff; background: rgba(225,112,85,.85); border-radius: 1rem; padding: .5rem .8rem; }
+.cf-hint.goed, .cf-hint.help { background: rgba(255,255,255,.25); border-radius: 1rem; padding: .5rem .8rem; }
+.cf-toetsen { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; max-width: 30rem; margin: 0 auto; }
+.cf-toets { background: var(--kaart); border-radius: 1rem; font-size: clamp(1.8rem, 8vw, 2.6rem); font-weight: 800; color: var(--paars); padding: .55rem 0; box-shadow: 0 5px 0 rgba(0,0,0,.12); }
+.cf-toets:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+.cf-help { margin-top: .6rem; }
+.cf-eigen { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.cf-eigen input { font: inherit; font-size: 2.4rem; font-weight: 800; text-align: right; width: 11rem; padding: .3rem .6rem; border: 3px solid #ddd; border-radius: 1rem; }
+.cf-eigen .trschakel { margin: 0; }
+.cf-eigen .trschakel button { background: var(--paars-licht); color: var(--paars); }
+.cf-eigen .trschakel button.aan { background: var(--paars); color: #fff; }
+.cf-melding { color: var(--rood); font-weight: 700; min-height: 1.2em; margin: 0; }
+.cf-menu { margin-top: 1rem; }
+.cf-toetsen[hidden], .cf-help[hidden] { display: none; }

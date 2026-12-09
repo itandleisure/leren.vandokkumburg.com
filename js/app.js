@@ -15,6 +15,7 @@ import { toonLeerstof } from "./leerstof-beheer.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 import { openRekenmachine, REKENMACHINE_ICOON } from "./rekenmachine.js";
 import { maakTelraam } from "./telraam.js";
+import { openCijferen } from "./cijferen.js";
 
 const app = document.getElementById("app");
 
@@ -29,7 +30,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 59;
+export const VERSIE = 60;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -287,6 +288,17 @@ const VAKKEN = [
         icoon: "🧮",
         sub: () => "Kralen schuiven: plus en min met rijen van 10",
         start: (kindId) => telraamMenu(kindId),
+      },
+      {
+        id: "cijferen",
+        titel: "Onder elkaar",
+        icoon: "🧾",
+        sub: () => "Cijferend aftrekken (lenen) en optellen (onthouden)",
+        start: (kindId) => openCijferen({
+          app, toon, piep, tweetalig, terug: () => terugNaarVak(kindId),
+          geefSter: () => geefSter(kindId), sterren: () => sterTeller(opslag.voortgang(kindId)),
+          zetOpruimen: (fn) => (opruimen = fn),
+        }),
       },
       {
         id: "rekenrace",
