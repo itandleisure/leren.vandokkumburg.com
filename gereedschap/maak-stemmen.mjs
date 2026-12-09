@@ -6,7 +6,7 @@
 //   ELEVENLABS_API_KEY   verplicht (GitHub secret)
 //   ELEVENLABS_STEM_NL   optioneel: voice_id voor Nederlands (anders kiest het script er zelf een)
 //   ELEVENLABS_STEM_ES   optioneel: voice_id voor Spaans
-//   ELEVENLABS_MODEL     optioneel: standaard eleven_multilingual_v2 (eleven_v4 = nieuwer, beter Nederlands)
+//   ELEVENLABS_MODEL     optioneel: standaard eleven_v4
 //   MAX_TEKENS           optioneel: hoeveel tekens deze ronde hooguit (standaard: wat het tegoed toelaat)
 //
 // Lokaal proberen zonder sleutel: node gereedschap/maak-stemmen.mjs --droog
@@ -21,11 +21,11 @@ const MAP = join(dirname(fileURLToPath(import.meta.url)), "..", "geluid");
 const LIJST = join(MAP, "lijst.json");
 const API = process.env.ELEVENLABS_API || "https://api.elevenlabs.io/v1"; // ander adres alleen om te testen
 const SLEUTEL = process.env.ELEVENLABS_API_KEY;
-const MODEL = process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
+const MODEL = process.env.ELEVENLABS_MODEL || "eleven_v4";
 const DROOG = process.argv.includes("--droog");
-// Stemmen die Frans heeft goedgekeurd na het testlesje (december 2026).
+// Stemmen die Frans heeft goedgekeurd na de luistertest met Eleven v4 (9 december 2026).
 const STANDAARD_STEMMEN = {
-  nl: { id: "yO6w2xlECAQRFP6pX7Hw", naam: "Ruth - kinderverhalen" },
+  nl: { id: "5pgkLSuItdAOUCjok3EW", naam: "Daantje" },
   es: { id: "SDVJaMLoJa7wc3s2sn7d", naam: "Lydia" },
 };
 // Eleven v3 en v4 kennen geen speed, style en speaker boost; daar alleen stabiliteit en gelijkenis.
@@ -114,12 +114,11 @@ async function main() {
   lijst.es ||= {};
   const teksten = alleTeksten();
 
-  // Welke stem per taal: instelling in GitHub, anders eerder gekozen, anders zelf kiezen.
+  // Welke stem per taal: instelling in GitHub, anders de goedgekeurde stem, anders zelf kiezen.
   const stemmen = {};
   for (const taal of ["nl", "es"]) {
     const ingesteld = process.env[`ELEVENLABS_STEM_${taal.toUpperCase()}`];
     if (ingesteld) stemmen[taal] = { id: ingesteld, naam: lijst.stemmen[taal]?.id === ingesteld ? lijst.stemmen[taal].naam : "ingesteld" };
-    else if (lijst.stemmen[taal]?.id) stemmen[taal] = lijst.stemmen[taal];
     else if (DROOG) stemmen[taal] = STANDAARD_STEMMEN[taal];
     else stemmen[taal] = await zorgVoorStem(taal, STANDAARD_STEMMEN[taal]).catch((e) => {
       console.warn(e.message, "– ik kies zelf een stem.");
