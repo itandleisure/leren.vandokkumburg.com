@@ -6,7 +6,7 @@
 //   ELEVENLABS_API_KEY   verplicht (GitHub secret)
 //   ELEVENLABS_STEM_NL   optioneel: voice_id voor Nederlands (anders kiest het script er zelf een)
 //   ELEVENLABS_STEM_ES   optioneel: voice_id voor Spaans
-//   ELEVENLABS_MODEL     optioneel: standaard eleven_multilingual_v2
+//   ELEVENLABS_MODEL     optioneel: standaard eleven_multilingual_v2 (eleven_v4 = nieuwer, beter Nederlands)
 //   MAX_TEKENS           optioneel: hoeveel tekens deze ronde hooguit (standaard: wat het tegoed toelaat)
 //
 // Lokaal proberen zonder sleutel: node gereedschap/maak-stemmen.mjs --droog
@@ -28,7 +28,11 @@ const STANDAARD_STEMMEN = {
   nl: { id: "yO6w2xlECAQRFP6pX7Hw", naam: "Ruth - kinderverhalen" },
   es: { id: "SDVJaMLoJa7wc3s2sn7d", naam: "Lydia" },
 };
-const STEM_INSTELLINGEN = { stability: 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: 0.9 };
+// Eleven v3 en v4 kennen geen speed, style en speaker boost; daar alleen stabiliteit en gelijkenis.
+const NIEUW_MODEL = /^eleven_v[34]/.test(MODEL);
+const STEM_INSTELLINGEN = NIEUW_MODEL
+  ? { stability: 0.5, similarity_boost: 0.75 }
+  : { stability: 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: 0.9 };
 
 const leesJson = async (pad, anders) => {
   try { return JSON.parse(await readFile(pad, "utf8")); } catch { return anders; }

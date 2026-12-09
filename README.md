@@ -54,6 +54,8 @@ Eenmalig instellen:
 
 Andere stem? Kies er een in de ElevenLabs Voice Library, kopieer de voice ID en zet hem bij **Settings → Secrets and variables → Actions → Variables** als `ELEVENLABS_STEM_NL` of `ELEVENLABS_STEM_ES`. Bij de volgende ronde wordt alles opnieuw gemaakt met die stem (dat kost weer tegoed).
 
+Nieuwer model? Zet bij **Variables** `ELEVENLABS_MODEL` op `eleven_v4` (het nieuwe model van ElevenLabs, natuurlijker Nederlands en Spaans). Daarna wordt alles stap voor stap opnieuw gemaakt, ongeveer 54.000 tekens, dus verdeeld over twee maandtegoeden. Tot een tekst aan de beurt is, blijft de oude opname gewoon spelen.
+
 ## Voortgang centraal
 
 De voortgang (sterren, stickers, niveaus, Aprende a leer, Mis primeras letras, letters) staat op het apparaat én in Supabase (`leren.voortgang`, één rij per account, zie `supabase/voortgang.sql`). `js/sync.js` haalt bij inloggen en bij terugkomen in de app de serverstand op en voegt die samen met het apparaat (wat alleen kan groeien, zoals sterren en klare stappen, gaat nooit verloren), en slaat elke wijziging na 3 seconden op. Zonder internet werkt alles op het apparaat en gaat het later mee. Ouders zien op het beginscherm **📊 Voortgang van de kinderen**.
