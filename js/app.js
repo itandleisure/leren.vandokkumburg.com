@@ -30,7 +30,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 62;
+export const VERSIE = 63;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -621,7 +621,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
       <button class="terug" id="terug">← Stoppen</button>
       <div>${kop}</div>
     </div>
-    <div class="woordvak">
+    <div class="woordvak leesvraag">
       <div class="woord ${zin ? "zin" : ""}" id="woord">${esc(vraag.goed.nl)}</div>
       <button class="link verborgen" id="nogeens">👀 Nog eens zien</button>
       ${hakken && hakken.delen.length > 1 ? `<button class="link hakknop" id="hakken">✂️ Hakken en plakken · Separar y juntar</button>` : ""}
@@ -630,7 +630,7 @@ function toonVraag({ kop, vraag, zin = false, flits, onAntwoord, onTerug, taal =
     <div class="opties">
       ${vraag.opties.map((o, i) => `<button class="optie" data-i="${i}">${o.plaatje}</button>`).join("")}
     </div>
-    <button class="link verborgen" id="luister">🔊 Luister</button>
+    <button class="luisterknop verborgen" id="luister">🔊 Luister</button>
   `);
   document.getElementById("terug").onclick = onTerug;
 
