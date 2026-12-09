@@ -14,6 +14,7 @@ import { VOOR } from "./catalogus.js";
 import { toonLeerstof } from "./leerstof-beheer.js";
 import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "./rekenen.js";
 import { openRekenmachine } from "./rekenmachine.js";
+import { maakTelraam } from "./telraam.js";
 
 const app = document.getElementById("app");
 
@@ -28,7 +29,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 57;
+export const VERSIE = 58;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -281,6 +282,13 @@ const VAKKEN = [
         start: (kindId) => tafelsKiezen(kindId),
       },
       {
+        id: "telraam",
+        titel: "Telraam",
+        icoon: "🧮",
+        sub: () => "Kralen schuiven: plus en min met rijen van 10",
+        start: (kindId) => telraamMenu(kindId),
+      },
+      {
         id: "rekenrace",
         titel: "Rekenrace",
         icoon: "🏁",
@@ -290,7 +298,7 @@ const VAKKEN = [
       {
         id: "rekenmachine",
         titel: "Rekenmachine",
-        icoon: "🧮",
+        icoon: "➗",
         sub: () => "Plus, min, keer en delen · Calculadora",
         start: (kindId) => openRekenmachine({ app, toon, piep, terug: () => terugNaarVak(kindId), zetOpruimen: (fn) => (opruimen = fn) }),
       },
@@ -1399,9 +1407,16 @@ function speelSommen(kindId) {
     ${tweetalig("Reken uit en tik op het goede antwoord.", "Calcula y toca la respuesta correcta.")}
     <div class="opties vier">${q.opties.map((n) => `<button class="optie getal" data-n="${n}">${n}</button>`).join("")}</div>
     <button class="link" id="hulp">❓ Hulp · Ayuda</button>
+    ${q.telraam ? `<button class="link" id="telraamknop">🧮 Telraam</button>` : ""}
+    <div id="telraamhulp"></div>
     <div id="uitleg"></div>
   `);
   document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  const trKnop = document.getElementById("telraamknop");
+  if (trKnop) trKnop.onclick = () => {
+    trKnop.remove();
+    maakTelraam(document.getElementById("telraamhulp"), { rijen: q.telraam, tik: kraalTik });
+  };
   const hulp = document.getElementById("hulp");
   hulp.onclick = () => {
     hulp.remove();
@@ -1414,6 +1429,7 @@ function speelSommen(kindId) {
         b.classList.add("goed");
         app.querySelectorAll(".getal").forEach((x) => (x.disabled = true));
         hulp.remove();
+        trKnop?.remove();
         verwerkReken(kindId, eersteKeer);
         toonUitleg(q.uitleg, q.beeld, () => speelSommen(kindId));
       } else {
@@ -1562,6 +1578,131 @@ function speelTafel(kindId, t) {
   }
 
   vraag();
+}
+
+// ---------- Telraam: kralen schuiven in rijen van 10 ----------
+// Vrij rekenen: een telraam van 20 of 100 om zelf sommen op te leggen (bijvoorbeeld naast
+// sommen van school), het getal mag je verbergen. Sommen leggen: het spel geeft een plus- of
+// minsom op het niveau van het kind; eerst het eerste getal leggen, dan erbij of eraf, en dan
+// zelf aflezen hoeveel het is (het getal staat er dan niet bij). Eén ster als dat in één keer goed is.
+// Het telraam zelf staat in js/telraam.js en is ook de 🧮-hulp bij Sommen.
+
+function kraalTik(erbij) { piep(erbij ? 740 : 520, 0.04, "sine", 0.06); }
+
+function telraamMenu(kindId) {
+  toon(`
+    <button class="terug" id="terug">← Terug</button>
+    <h1>🧮 Telraam</h1>
+    ${tweetalig("Wat wil je doen?", "¿Qué quieres hacer?")}
+    <div class="spellen">
+      <button class="spelkaart" id="vrij"><span class="icoon">🧮</span><span class="titel">Vrij rekenen</span><span class="sub">Schuif zelf de kralen: leg je som en reken hem uit</span></button>
+      <button class="spelkaart" id="leggen"><span class="icoon">✋</span><span class="titel">Sommen leggen</span><span class="sub">Leg de som op het telraam en lees het antwoord af</span></button>
+    </div>
+  `);
+  document.getElementById("terug").onclick = () => terugNaarVak(kindId);
+  document.getElementById("vrij").onclick = () => telraamVrij(kindId);
+  document.getElementById("leggen").onclick = () => telraamSommen(kindId);
+}
+
+function telraamVrij(kindId, rijen = 10, zien = true) {
+  toon(`
+    <div class="spelkop">
+      <button class="terug" id="terug">← Terug</button>
+      <div><span>🧮 Telraam</span></div>
+    </div>
+    <div id="raam"></div>
+    ${tweetalig("Tik op een kraal om hem te schuiven. Links tellen ze mee.", "Toca una bola para moverla. Las de la izquierda cuentan.")}
+    <div class="trschakel">
+      <button data-rijen="2" class="${rijen === 2 ? "aan" : ""}">Tot 20</button>
+      <button data-rijen="10" class="${rijen === 10 ? "aan" : ""}">Tot 100</button>
+      <button id="zien">${zien ? "🙈 Getal verbergen" : "👀 Getal laten zien"}</button>
+    </div>
+  `);
+  document.getElementById("terug").onclick = () => telraamMenu(kindId);
+  const raam = maakTelraam(document.getElementById("raam"), { rijen, totaalZien: zien, tik: kraalTik });
+  app.querySelectorAll("[data-rijen]").forEach((b) => (b.onclick = () => telraamVrij(kindId, Number(b.dataset.rijen), zien)));
+  const zienKnop = document.getElementById("zien");
+  zienKnop.onclick = () => {
+    zien = !zien;
+    raam.toonTotaal(zien);
+    zienKnop.textContent = zien ? "🙈 Getal verbergen" : "👀 Getal laten zien";
+  };
+}
+
+// Een plus- of minsom op het niveau van het kind (bij keer- en deelniveaus: tot 100).
+function telraamSom(kindId) {
+  const nr = opslag.voortgang(kindId).rekenNiveau || startNiveau(opslag.kind(kindId)?.leeftijd);
+  const niveau = [1, 2, 3, 4, 5, 7].includes(nr) ? nr : nr === 6 ? 5 : 7;
+  return maakSom(niveau);
+}
+
+function telraamSommen(kindId) {
+  const q = telraamSom(kindId);
+  const [a, teken, b] = q.som.split(" ");
+  const plus = teken === "+";
+  const v = opslag.voortgang(kindId);
+  toon(`
+    <div class="spelkop">
+      <button class="terug" id="terug">← Stoppen</button>
+      <div><span>🧮 Sommen leggen · ⭐ ${sterTeller(v)}</span></div>
+    </div>
+    <div class="tafelspel">
+      <div class="tafelvraag">
+        <div class="woordvak"><div class="woord som">${q.som} = ?</div></div>
+        <ol class="trstappen" id="stappen">
+          <li class="nu">Leg ${a} kralen neer<br><small><i>Pon ${a} bolas</i></small></li>
+          <li>${plus ? `Doe er ${b} bij` : `Haal er ${b} af`}<br><small><i>${plus ? `Añade ${b}` : `Quita ${b}`}</i></small></li>
+          <li>Hoeveel is het nu?<br><small><i>¿Cuántas hay ahora?</i></small></li>
+        </ol>
+        <div class="opties vier verborgen" id="opties">${q.opties.map((n) => `<button class="optie getal" data-n="${n}">${n}</button>`).join("")}</div>
+        <p class="tafelhint" id="hint"></p>
+      </div>
+      <div id="raam"></div>
+    </div>
+    <div id="uitleg"></div>
+  `);
+  document.getElementById("terug").onclick = () => telraamMenu(kindId);
+  const stappen = [...app.querySelectorAll("#stappen li")];
+  const hint = document.getElementById("hint");
+  let stap = 0;
+  let wacht = null;
+  const naarStap = (n) => {
+    stap = n;
+    stappen.forEach((li, i) => { li.classList.toggle("klaar", i < n); li.classList.toggle("nu", i === n); });
+    piep(660); setTimeout(() => piep(880), 90);
+    hint.textContent = "";
+    if (n === 2) document.getElementById("opties").classList.remove("verborgen");
+  };
+  // Het telraam laat het getal niet zien: het kind leest zelf af. Klopt het, dan na een tel de volgende stap.
+  const doel = () => (stap === 0 ? Number(a) : q.antwoord);
+  const raam = maakTelraam(document.getElementById("raam"), {
+    rijen: q.antwoord > 20 || Number(a) > 20 ? 10 : 2,
+    totaalZien: false,
+    tik: kraalTik,
+    onWijzig: (n) => {
+      clearTimeout(wacht);
+      if (stap < 2 && n === doel()) wacht = setTimeout(() => raam.totaal() === doel() && naarStap(stap + 1), 700);
+    },
+  });
+  let eersteKeer = true;
+  app.querySelectorAll(".getal").forEach((knop) => {
+    knop.onclick = () => {
+      if (Number(knop.dataset.n) === q.antwoord) {
+        knop.classList.add("goed");
+        app.querySelectorAll(".getal").forEach((x) => (x.disabled = true));
+        stappen[2].classList.replace("nu", "klaar");
+        raam.toonTotaal(true);
+        if (eersteKeer) geefSter(kindId);
+        toonUitleg(q.uitleg, "", () => telraamSommen(kindId));
+      } else {
+        knop.classList.add("fout");
+        knop.disabled = true;
+        eersteKeer = false;
+        piep(220, 0.15, "sawtooth", 0.05);
+        hint.textContent = "Tel eerst de volle rijen: 10, 20, 30 … en dan de losse kralen.";
+      }
+    };
+  });
 }
 
 // ---------- Rekenrace: zo veel mogelijk sommen in 60 seconden ----------

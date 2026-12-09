@@ -171,7 +171,9 @@ export function maakSom(nr) {
     };
     if (a <= 40) beeld = Array(b).fill(bolletjes(c)).join(" ");
   }
-  return { som: `${a} ${teken} ${b}`, antwoord: c, opties: maakOpties(c), uitleg, beeld };
+  // telraam als hulp bij plus en min: 2 rijen (tot 20) of 10 rijen (tot 100)
+  const telraam = teken === "+" || teken === "−" ? (Math.max(a, c) > 20 ? 10 : 2) : 0;
+  return { som: `${a} ${teken} ${b}`, antwoord: c, opties: maakOpties(c), uitleg, beeld, telraam };
 }
 
 // Tellen voor de kleintjes: hoeveel zie je er?
