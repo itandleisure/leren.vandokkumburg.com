@@ -7,6 +7,8 @@
 // Optellen: komt een kolom op 10 of meer (8 + 5 = 13), dan schrijf je de 3 op en tik je
 // boven de volgende kolom om de 1 te onthouden.
 // Eén ster per som zonder fouten en zonder 💡-hulp.
+// Alles wordt in het Nederlands voorgelezen (voor kinderen die nog niet lezen): elke kolom
+// ("0 min 5"), elke hint en elke fout. 🔊 leest het laatste nog een keer voor.
 
 const SLEUTEL = "leren.cijferen"; // laatst gekozen aantal cijfers, per apparaat
 const MAX_CIJFERS = 6;
@@ -164,17 +166,31 @@ function speel(h, som, volgende, terugNaar = () => menu(h)) {
     <div class="cf-toetsen" id="toetsen">
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((c) => `<button class="cf-toets" data-c="${c}">${c}</button>`).join("")}
     </div>
-    <button class="link cf-help" id="help">💡 Hoe moet het?</button>
+    <div class="cf-knoppen">
+      <button class="link cf-help" id="luister">🔊 Nog een keer</button>
+      <button class="link cf-help" id="help">💡 Hoe moet het?</button>
+    </div>
     <div id="uitleg"></div>
   `);
   document.getElementById("terug").onclick = terugNaar;
   const somEl = document.getElementById("som");
   const hintEl = document.getElementById("hint");
 
-  const hint = (nl, es, soort = "") => {
+  // Voorlezen in het Nederlands: rekentekens als woorden, zodat de stem "min" en "plus" zegt.
+  let laatst = "";
+  const zeg = (tekst) => {
+    laatst = String(tekst).replace(/<[^>]+>/g, "").replace(/−/g, " min ").replace(/\+/g, " plus ").replace(/=/g, " is ").replace(/\s+/g, " ").trim();
+    if (laatst) h.spreek?.(laatst, "nl-NL");
+  };
+  const hint = (nl, es, soort = "", voorlezen = true) => {
     hintEl.className = `cf-hint ${soort}`;
     hintEl.innerHTML = nl ? `${nl}${es ? `<br><small><i>${es}</i></small>` : ""}` : "";
+    if (nl && voorlezen) zeg(nl);
   };
+  // De som van de kolom waar je nu bent, om voor te lezen: "0 min 5" of "8 plus 6 plus 1".
+  const kolomVraag = () => (plus
+    ? [A[k], B[k], mee[k] ? 1 : null].filter((x) => x !== null && x !== undefined).join(" + ")
+    : `${waarde[k]} − ${onderVan(k)}`);
   const fout = (nl, es) => {
     fouten++;
     h.piep(220, 0.15, "sawtooth", 0.05);
@@ -273,8 +289,8 @@ function speel(h, som, volgende, terugNaar = () => menu(h)) {
     waarde[k] += 10;
     kreeg[k] = true;
     h.piep(520, 0.06); setTimeout(() => h.piep(780, 0.08), 90);
-    if (j < i) hint(`De 0 had niets, dus die leende eerst van de ${A[j]}. De 0 werd 10, gaf er 1 aan jou en hield 9 over.`, "El 0 pidió prestado primero: se convierte en 9.", "goed");
-    else hint(`Streep erdoor: ${waarde[i] + 1} wordt ${waarde[i]}. Jouw kolom wordt ${waarde[k]} − ${onderVan(k)}.`, `Ahora tienes ${waarde[k]} − ${onderVan(k)}.`, "goed");
+    if (j < i) hint(`De 0 had niets, dus die leende eerst van de ${A[j]}. De 0 werd 10, gaf er 1 aan jou en hield 9 over. Nu is het ${waarde[k]} − ${onderVan(k)}.`, "El 0 pidió prestado primero: se convierte en 9.", "goed");
+    else hint(`Streep erdoor: ${waarde[i] + 1} wordt ${waarde[i]}. Nu is het ${waarde[k]} − ${onderVan(k)}.`, `Ahora tienes ${waarde[k]} − ${onderVan(k)}.`, "goed");
     teken();
   }
 
@@ -298,7 +314,7 @@ function speel(h, som, volgende, terugNaar = () => menu(h)) {
     }
     if (moetLenen(k)) {
       teken(true);
-      return fout(`${waarde[k]} − ${onderVan(k)} kan niet: ${waarde[k]} is kleiner dan ${onderVan(k)}. Leen eerst 1 van links: tik op het cijfer links ervan.`, `${waarde[k]} − ${onderVan(k)} no se puede. Pide 1 prestado a la izquierda.`);
+      return fout(`${waarde[k]} − ${onderVan(k)} kan niet: ${waarde[k]} is kleiner dan ${onderVan(k)}. Leen eerst 1 van links: tik op de ${waarde[k - 1]} ernaast.`, `${waarde[k]} − ${onderVan(k)} no se puede. Pide 1 prestado a la izquierda.`);
     }
     const s = juist(k);
     if (c !== s % 10) {
@@ -323,6 +339,7 @@ function speel(h, som, volgende, terugNaar = () => menu(h)) {
     const rest = k < 0 || (k < n - 1 && Array.from({ length: k + 1 }, (_, i) => (plus ? (A[i] ?? 0) + onderVan(i) + mee[i] : waarde[i] - onderVan(i))).every((x) => x === 0));
     if (rest) return einde();
     teken();
+    zeg(kolomVraag());
   }
 
   function einde() {
@@ -332,6 +349,7 @@ function speel(h, som, volgende, terugNaar = () => menu(h)) {
     hint("", "");
     document.getElementById("toetsen").hidden = true;
     document.getElementById("help").hidden = true;
+    document.getElementById("luister").hidden = true;
     const ster = fouten === 0 && !geholpen;
     if (ster) h.geefSter();
     [523, 659, 784].forEach((f, i) => setTimeout(() => h.piep(f, 0.12), i * 120));
@@ -344,8 +362,10 @@ function speel(h, som, volgende, terugNaar = () => menu(h)) {
         <button class="groot" id="volgende">Volgende ▶</button>
       </div>`;
     document.getElementById("volgende").onclick = volgende;
+    zeg(`${ster ? "Knap, in één keer goed!" : "Goed zo, hij is af!"} ${a} ${TEKEN[op]} ${b} = ${uitkomst}`);
   }
 
+  document.getElementById("luister").onclick = () => (laatst ? h.spreek?.(laatst, "nl-NL") : zeg(kolomVraag()));
   h.app.querySelectorAll(".cf-toets").forEach((b) => (b.onclick = () => typ(Number(b.dataset.c))));
   document.getElementById("help").onclick = () => {
     if (klaar) return;
@@ -364,5 +384,6 @@ function speel(h, som, volgende, terugNaar = () => menu(h)) {
   if (h.zetOpruimen) h.zetOpruimen(() => document.removeEventListener("keydown", toets));
 
   teken();
-  hint(plus ? "Begin rechts: tel de cijfers in de gele kolom op." : "Begin rechts: haal het onderste cijfer van het bovenste af.", plus ? "Empieza por la derecha." : "Empieza por la derecha.");
+  hint(plus ? "Begin rechts: tel de cijfers in de gele kolom op." : "Begin rechts: haal het onderste cijfer van het bovenste af.", "Empieza por la derecha.", "", false);
+  zeg(`Begin rechts. ${kolomVraag()}`);
 }
