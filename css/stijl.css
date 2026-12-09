@@ -80,7 +80,7 @@ button:disabled { cursor: default; }
 .vakje.leeg { background: rgba(255,255,255,.4); color: rgba(255,255,255,.9); font-size: 2rem; font-weight: 800; }
 
 /* spel */
-.spelkop { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 700; gap: .5rem; flex-wrap: wrap; }
+.spelkop { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 700; gap: 1rem .5rem; flex-wrap: wrap; margin-bottom: .75rem; }
 .spelkop > div { display: flex; gap: 1rem; align-items: center; }
 .flits { background: rgba(255,255,255,.35); border-radius: 999px; padding: .3rem .8rem; cursor: pointer; }
 .bolletjes { display: flex; gap: .4rem; }
@@ -363,3 +363,15 @@ main:has(.tafelspel) { max-width: 1040px; }
 .cf-melding { color: var(--rood); font-weight: 700; min-height: 1.2em; margin: 0; }
 .cf-menu { margin-top: 1rem; }
 .cf-toetsen[hidden], .cf-help[hidden] { display: none; }
+
+/* Lees het woord / Leer la palabra: meer lucht tussen zin, vraag, plaatjes en luisterknop */
+.woordvak.leesvraag { margin-bottom: 1.75rem; }
+.woordvak.leesvraag + .opdracht { margin-bottom: 1.5rem; line-height: 1.35; }
+.woordvak.leesvraag + .opdracht p { margin: .35rem 0; }
+.luisterknop {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
+  margin-top: 2rem; min-height: 3.75rem; padding: .9rem 2.2rem;
+  background: var(--kaart); color: var(--paars); font-size: 1.5rem; font-weight: 800;
+  border-radius: 999px; box-shadow: 0 6px 0 rgba(0,0,0,.15);
+}
+.luisterknop:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
