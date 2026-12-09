@@ -17,6 +17,7 @@ import { openRekenmachine, REKENMACHINE_ICOON } from "./rekenmachine.js";
 import { maakTelraam } from "./telraam.js";
 import { openCijferen } from "./cijferen.js";
 import { lof } from "./lof.js";
+import { tekenIcoon, tegelKleur, knopIcoon } from "./iconen.js";
 
 const app = document.getElementById("app");
 
@@ -31,7 +32,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 64;
+export const VERSIE = 65;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -353,7 +354,7 @@ const magSchuiven = () => ingelogd?.rol === "ouder";
 // Bij "Klaar" wordt de nieuwe volgorde bewaard en het scherm opnieuw getekend.
 function schuifKnop() {
   if (!magSchuiven()) return "";
-  return `<button class="link schuifknop" id="schuifknop">✏️ Volgorde aanpassen</button>`;
+  return `<button class="link schuifknop" id="schuifknop">${knopIcoon("volgorde")}Volgorde aanpassen</button>`;
 }
 function koppelSchuiven(scherm, teken) {
   const knop = document.getElementById("schuifknop");
@@ -366,6 +367,7 @@ function koppelSchuiven(scherm, teken) {
       return teken();
     }
     bak.classList.add("schuiven");
+    knop.classList.add("klaar");
     knop.textContent = "✓ Klaar, volgorde bewaren";
     knop.insertAdjacentHTML("beforebegin", `<p class="teller schuifuitleg">Sleep de blokjes naar hun plek, of tik op ◀ ▶.</p>`);
     bak.querySelectorAll("[data-id]").forEach((kaart) => {
@@ -457,13 +459,13 @@ function schermMenu(kindId) {
   const blokken = opVolgorde("menu", [...vakken, { id: "album" }]);
   const kaarten = blokken.map(
     (vak) => vak.id === "album" ? `
-      <button class="spelkaart" id="album" data-id="album">
-        <span class="icoon">🏅</span>
+      <button class="spelkaart" id="album" data-id="album" ${tegelKleur("album")}>
+        <span class="icoon">${tekenIcoon("album", "🏅")}</span>
         <span class="titel">Stickerboek</span>
         <span class="sub">${albumVan(v).naam} · ${Math.min(v.stickers.length, albumVan(v).stickers.length)} van ${albumVan(v).stickers.length}</span>
       </button>` : `
-      <button class="spelkaart vakkaart" data-vak="${vak.id}" data-id="${vak.id}" ${vak.binnenkort ? "disabled" : ""}>
-        <span class="icoon">${vak.icoon}</span>
+      <button class="spelkaart vakkaart" data-vak="${vak.id}" data-id="${vak.id}" ${tegelKleur(vak.id)} ${vak.binnenkort ? "disabled" : ""}>
+        <span class="icoon">${tekenIcoon(vak.id, vak.icoon)}</span>
         <span class="titel">${vak.titel}</span>
         <span class="sub">${vak.binnenkort ? "Komt binnenkort" : `${vak.spellen.length} ${vak.spellen.length === 1 ? "spel" : "spellen"}`}</span>
       </button>`
@@ -478,7 +480,7 @@ function schermMenu(kindId) {
       ${kaarten}
     </div>
     ${schuifKnop()}
-    ${magSchuiven() ? `<button class="link" id="overzicht">📊 Voortgang van de kinderen</button><button class="link" id="leerstof">👪 Leerstof per kind</button>` : ""}
+    ${magSchuiven() ? `<button class="link" id="overzicht">${knopIcoon("voortgang")}Voortgang van de kinderen</button><button class="link" id="leerstof">${knopIcoon("leerstof")}Leerstof per kind</button>` : ""}
     ${versieRegel()}
   `);
   document.getElementById("album").onclick = () => inSchuifstand() || schermAlbum(kindId);
@@ -508,9 +510,9 @@ function schermVak(kindId, vakId) {
     <div class="spellen">
       ${spellen
         .map(
-          (s) => `
-      <button class="spelkaart" data-spel="${s.id}" data-id="${s.id}">
-        <span class="icoon">${s.icoon}</span>
+          (s, i) => `
+      <button class="spelkaart" data-spel="${s.id}" data-id="${s.id}" ${tegelKleur(s.id, i)}>
+        <span class="icoon">${tekenIcoon(s.id, s.icoon)}</span>
         <span class="titel">${s.titel}</span>
         <span class="sub">${s.sub(v)}</span>
       </button>`
@@ -521,7 +523,7 @@ function schermVak(kindId, vakId) {
     <div class="niveaulinks">
       ${spellen
         .filter((s) => s.niveaus)
-        .map((s) => `<button class="link" data-niveaus="${s.id}">⚙️ Niveau kiezen: ${s.titel}</button>`)
+        .map((s) => `<button class="link" data-niveaus="${s.id}">${knopIcoon("niveau")}Niveau kiezen: ${s.titel}</button>`)
         .join("")}
     </div>
   `);
@@ -549,7 +551,7 @@ function schermNiveaus(kindId, vakId, spel) {
         )
         .join("")}
     </div>
-    ${spel.niveaus.toets ? `<button class="link" id="toets">📝 Test opnieuw doen</button>` : ""}
+    ${spel.niveaus.toets ? `<button class="link" id="toets">${knopIcoon("toets")}Test opnieuw doen</button>` : ""}
   `);
   document.getElementById("terug").onclick = () => schermVak(kindId, vakId);
   app.querySelectorAll("[data-nr]").forEach(
