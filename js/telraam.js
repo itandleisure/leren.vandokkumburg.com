@@ -1,7 +1,7 @@
 // Telraam (rekenrek): rijen van 10 kralen, 5 rood en 5 wit. Kralen links tellen mee.
 // Tik op een kraal rechts: hij en alles links ervan schuift naar links (erbij).
 // Tik op een kraal links: hij en alles rechts ervan schuift terug (eraf).
-// Knoppen: +1, −1, +10 (een hele rij erbij), −10 (een hele rij eraf) en leegmaken.
+// Knoppen: +1, −1, +5, −5, +10 (een hele rij erbij), −10 (een hele rij eraf) en leegmaken.
 // Alleen het telraam zelf, zonder spel: gebruikt door het spel Telraam en als hulp bij Sommen.
 
 const KRALEN = 10;
@@ -22,8 +22,10 @@ export function maakTelraam(bak, { rijen = 10, totaalZien = true, onWijzig = () 
       </div>
       <div class="trknoppen">
         <button class="trknop" data-d="-10">−10</button>
+        <button class="trknop" data-d="-5">−5</button>
         <button class="trknop" data-d="-1">−1</button>
         <button class="trknop" data-d="1">+1</button>
+        <button class="trknop" data-d="5">+5</button>
         <button class="trknop" data-d="10">+10</button>
         <button class="trknop leeg" data-d="0" title="Leegmaken">↺</button>
       </div>
@@ -44,8 +46,8 @@ export function maakTelraam(bak, { rijen = 10, totaalZien = true, onWijzig = () 
     const uitleg = n === 0 ? "nog leeg" : [tien && `${tien} ${tien === 1 ? "rij" : "rijen"} van 10`, los && `${los} los`].filter(Boolean).join(" en ");
     totaalEl.innerHTML = zien ? `<strong>${n}</strong><span>${uitleg}</span>` : `<span class="trverstopt">?</span>`;
     bak.querySelector('[data-d="-10"]').disabled = !stand.some((k) => k === KRALEN);
-    bak.querySelector('[data-d="-1"]').disabled = n === 0;
-    bak.querySelector('[data-d="1"]').disabled = n === rijen * KRALEN;
+    for (const d of ["-1", "-5"]) bak.querySelector(`[data-d="${d}"]`).disabled = n === 0;
+    for (const d of ["1", "5"]) bak.querySelector(`[data-d="${d}"]`).disabled = n === rijen * KRALEN;
     bak.querySelector('[data-d="10"]').disabled = n === rijen * KRALEN;
   }
 
@@ -90,21 +92,28 @@ export function maakTelraam(bak, { rijen = 10, totaalZien = true, onWijzig = () 
       const vol = nieuw.lastIndexOf(KRALEN);
       if (vol < 0) return;
       nieuw[vol] = 0;
-    } else if (d === 1) {
-      // bij de laatste rij die al begonnen is maar nog niet vol, anders de eerste lege rij
-      let r = nieuw.findLastIndex((k) => k > 0 && k < KRALEN);
-      if (r < 0) r = nieuw.indexOf(0);
-      if (r < 0) return;
-      nieuw[r]++;
     } else {
-      // eraf bij een halve rij als die er is, anders bij de laatste volle rij
-      let r = nieuw.findLastIndex((k) => k > 0 && k < KRALEN);
-      if (r < 0) r = nieuw.findLastIndex((k) => k > 0);
-      if (r < 0) return;
-      nieuw[r]--;
+      // +1/+5 en −1/−5: kraal voor kraal, zodat het vanzelf over de 10 gaat (7 + 5 = rij vol en 2 op de volgende)
+      for (let n = 0; n < Math.abs(d); n++) if (!(d > 0 ? een(nieuw, 1) : een(nieuw, -1))) break;
     }
     zet(nieuw);
   }));
+
+  // Eén kraal erbij: bij de laatste rij die begonnen is maar nog niet vol, anders de eerste lege rij.
+  // Eén kraal eraf: bij een halve rij als die er is, anders bij de laatste rij met kralen.
+  function een(rij, d) {
+    let r = rij.findLastIndex((k) => k > 0 && k < KRALEN);
+    if (r < 0) r = d > 0 ? rij.indexOf(0) : rij.findLastIndex((k) => k > 0);
+    if (r < 0) return false;
+    rij[r] += d;
+    return true;
+  }
+
+  // Niet inzoomen op het telraam: snel tikken of knijpen mag de pagina niet vergroten.
+  const tegen = (e) => e.preventDefault();
+  bak.querySelector(".telraam").addEventListener("dblclick", tegen);
+  ["gesturestart", "gesturechange"].forEach((t) => bak.querySelector(".telraam").addEventListener(t, tegen));
+  bak.querySelector(".telraam").addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
   // n kralen netjes van boven naar beneden, volle rijen eerst
   const vul = (n) => Array.from({ length: rijen }, (_, r) => Math.max(0, Math.min(KRALEN, n - r * KRALEN)));
