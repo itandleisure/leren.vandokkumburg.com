@@ -48,7 +48,7 @@ Woorden, letters, zinnen en uitleg worden voorgelezen met een opgenomen menselij
 
 - `gereedschap/teksten.mjs` verzamelt alle voorleesteksten uit de woordenlijsten, belangrijkste eerst (woorden, letters, lettergrepen, tafels, zinnen, uitleg bij sommen). De sommen tot 100 (niveau 5 en 7) zijn duizenden verschillende zinnen; die leest de browser voor.
 - `gereedschap/maak-stemmen.mjs` maakt de ontbrekende mp3's en houdt `geluid/lijst.json` bij. Stemmen: Daantje (Nederlands) en Lydia (Spaans uit Spanje) uit de ElevenLabs-bibliotheek, met het model Eleven v4, gekozen na een luistertest in december 2026.
-- De workflow **Stemmen maken** draait vanzelf als de woordenlijsten veranderen, en elke maandag om af te maken wat vorige keer niet meer in het maandtegoed paste. Alles samen is ongeveer 40.000 tekens (52.000 met Aprende a leer); het Starter-abonnement geeft 40.000 per maand, dus na twee maanden is alles klaar.
+- De workflow **Stemmen maken** draait vanzelf als de woordenlijsten veranderen, en elke maandag om af te maken wat vorige keer niet meer in het maandtegoed paste. Alles samen is ongeveer 55.000 tekens; het Creator-abonnement geeft ruim 130.000 per maand, dus alles past in één keer.
 
 Eenmalig instellen:
 1. ElevenLabs → **Developers → API Keys** → *Create API key*. Geef hem toegang tot *Text to Speech* en *Voices* (lezen en schrijven) en *User* (lezen). Kopieer de sleutel.
