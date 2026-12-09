@@ -375,3 +375,53 @@ main:has(.tafelspel) { max-width: 1040px; }
   border-radius: 999px; box-shadow: 0 6px 0 rgba(0,0,0,.15);
 }
 .luisterknop:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+
+/* ---------- Kleurrijke stijl (versie 64), zoals de tegels op familie.vandokkumburg.com ----------
+   Tegels: volle kleur met verloop (--a licht, --b donker; per vak/spel in js/iconen.js, anders op volgorde),
+   een getekend icoon in een wit rondje, witte tekst en een stevige onderrand. Knoppen: witte pil met icoon. */
+.spellen { gap: 1.5rem 1.25rem; margin-top: 1.25rem; }
+.spelkaart {
+  --a: #9d86ff; --b: #6a4ff0;
+  background: linear-gradient(160deg, var(--a), var(--b)); color: #fff;
+  border-radius: 1.75rem; padding: 1.5rem 1.25rem 1.75rem; gap: .5rem;
+  box-shadow: inset 0 -7px 0 rgba(0,0,0,.15), inset 0 2px 0 rgba(255,255,255,.35), 0 6px 14px rgba(40,30,120,.18);
+  transition: transform .12s ease, filter .12s ease;
+}
+.spellen .spelkaart:nth-child(6n+2) { --a: #5fd39a; --b: #22a865; }
+.spellen .spelkaart:nth-child(6n+3) { --a: #ff9a7a; --b: #f2644c; }
+.spellen .spelkaart:nth-child(6n+4) { --a: #6fb6ff; --b: #3b82f0; }
+.spellen .spelkaart:nth-child(6n+5) { --a: #ffc25c; --b: #ff9636; }
+.spellen .spelkaart:nth-child(6n+6) { --a: #ff8fb0; --b: #f0577f; }
+.spelkaart:active { transform: scale(.97) translateY(2px); }
+.spelkaart:hover { filter: brightness(1.04); }
+.spelkaart .icoon {
+  display: grid; place-items: center; width: 5.5rem; height: 5.5rem; padding: .7rem; margin-bottom: .35rem;
+  border-radius: 50%; background: rgba(255,255,255,.95); box-shadow: 0 5px 0 rgba(0,0,0,.12);
+  font-size: 2.8rem; line-height: 1;
+}
+.spelkaart .icoon > svg:not(.vlag):not(.rm-icoon) { display: block; width: 100%; height: 100%; }
+.spelkaart .icoon .rm-icoon { width: 3.4rem; height: 3.4rem; filter: none; }
+.spelkaart .titel { color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.18); }
+.spelkaart .sub { color: rgba(255,255,255,.95); font-weight: 600; line-height: 1.35; }
+.spellen.schuiven .spelkaart { outline-color: #fff; }
+
+/* Knoppen: witte pil met een klein getekend icoon, in plaats van een onderstreept linkje */
+.link {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  min-height: 3rem; margin-top: 1rem; padding: .55rem 1.3rem .55rem 1rem;
+  background: #fff; color: #4b3fb5; text-decoration: none; font-weight: 800; font-size: 1.05rem;
+  border-radius: 999px; box-shadow: 0 4px 0 rgba(60,40,160,.22);
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.link:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(60,40,160,.22); }
+.link .knopicoon { display: block; width: 1.9rem; height: 1.9rem; flex: none; }
+.link .knopicoon svg { display: block; width: 100%; height: 100%; }
+.link.klaar { background: var(--groen); color: #fff; box-shadow: 0 4px 0 #00876c; }
+.woordvak .link, .uitlegvak .link, .luisteruitleg { background: var(--paars-licht); color: var(--paars); box-shadow: 0 3px 0 rgba(108,92,231,.25); }
+.luisteruitleg { display: inline-flex; margin: .5rem auto 0; padding: .4rem 1rem; }
+.versie .link { display: inline; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; color: inherit; text-decoration: underline; font-weight: 400; font-size: inherit; }
+.schuifknop { display: flex; margin: 2rem auto 0; }
+.niveaulinks { margin-top: 1.5rem; gap: .9rem; }
+.niveaulinks .link { margin: 0; }
+.schuifknop + .link, #overzicht, #leerstof { margin: 1rem .4rem 0; }
+.teller { margin: .25rem 0 .5rem; }

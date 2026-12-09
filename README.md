@@ -36,6 +36,8 @@ De niveaus volgen wat kinderen op school leren: Nederlands per groep, Spaans per
 
 **📚 Leertijd** (rooster in Beheer op familie.vandokkumburg.com → 🎮 Speeltijd): per kind kan een ouder voor schooldagen en vrije dagen instellen hoeveel minuten er eerst geleerd moet worden voordat de gewone speeltijd vrijkomt. Leren telt elke seconde dat het scherm aan is en het kind de laatste 30 seconden iets heeft aangetikt (`telLeertijd()` in `js/app.js`, via `speeltijd.leer(sec)`), toont op het beginscherm hoeveel leertijd er nog is en geeft een seintje als het klaar is.
 
+**🎨 Uiterlijk** (versie 65): de vakken en spellen zijn kleurrijke tegels met een getekend icoon in een wit rondje, in dezelfde stijl als familie.vandokkumburg.com. Iconen en kleuren staan in `js/iconen.js` (nieuw spel: teken daar een icoon met de id van het spel; zonder tekening blijft de emoji staan). Knoppen zoals Volgorde aanpassen en Niveau kiezen zijn witte pillen met een klein icoon (`.link` in `css/stijl.css`).
+
 **✏️ Volgorde aanpassen** (alleen voor ouders, onder de blokjes op het beginscherm en in elk vak): blokjes verslepen of met ◀ ▶ verschuiven. De volgorde wordt per apparaat bewaard (`leren.volgorde` in localStorage); nieuwe blokjes komen achteraan.
 
 Elk niveau gaat pas omhoog na 15 vragen met 13 in één keer goed, en een stapje terug bij 4 fout van de laatste 6. Ouders kunnen per spel via **⚙️ Niveau kiezen** zelf een niveau aanzetten. Sterren uit alle spellen tellen samen voor het stickerboek.
