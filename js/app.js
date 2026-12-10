@@ -1,7 +1,7 @@
 import { NIVEAUS, NIVELES_ES as NIVELES_BASIS, ALBUMS, BONUS_MINUTEN } from "./woorden.js";
 import * as opslag from "./opslag.js";
 import * as sync from "./sync.js";
-import { spreek, spreekReeks, spreekTweeKeer, kanSpreken } from "./spraak.js";
+import { spreek, spreekReeks, spreekTweeKeer, kanSpreken, wachtOpStem } from "./spraak.js";
 import { hakNL, silabasES } from "./hakken.js";
 import { KLANKEN, KLANK_NIVEAUS, SILABAS as SILABAS_BASIS, SILABA_NIVEAUS as SILABA_BASIS, SILABARIO } from "./klanken.js";
 import { ES_WOORDEN, ES_LEESWOORDEN, bouwNivelesES, bouwSilabas } from "./es-woorden.js";
@@ -32,7 +32,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 65;
+export const VERSIE = 66;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -1101,7 +1101,7 @@ function speelSilabario(kindId, nr) {
           document.getElementById("voorbeeld").innerHTML = `${plaatje} <b>${esc(woord.slice(0, g.length).toUpperCase())}</b>${esc(rest.toUpperCase())}`;
           spreekReeks([[lof("es"), "es-ES"], [`${g}, de ${woord}`, "es-ES"]]);
           vraagNr++;
-          later(vraag, 2600);
+          Promise.all([wachtOpStem(), new Promise((k) => setTimeout(k, 1500))]).then(() => later(vraag, 0));
         } else {
           b.classList.add("fout");
           b.disabled = true;

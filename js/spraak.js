@@ -22,10 +22,15 @@ export function kanSpreken() {
 let speler = null; // het geluid dat nu klinkt
 let beurt = 0; // elke nieuwe opdracht verhoogt dit, zodat oude reeksen stoppen
 let herhaalTimer = null;
+let afmaken = null; // meldt het geluid dat nu klinkt als klaar (ook als het wordt afgebroken)
+let bezig = Promise.resolve(); // klaar als het laatste voorlezen helemaal is uitgesproken
 
 function stop() {
   beurt++;
   clearTimeout(herhaalTimer);
+  const f = afmaken;
+  afmaken = null;
+  f?.();
   if (speler) {
     speler.pause();
     speler = null;
@@ -57,7 +62,8 @@ function zeg(tekst, taal, mijnBeurt) {
     const a = new Audio(url);
     speler = a;
     let klaarGemeld = false;
-    const einde = () => { if (!klaarGemeld) { klaarGemeld = true; klaar(); } };
+    const einde = () => { if (!klaarGemeld) { klaarGemeld = true; if (afmaken === einde) afmaken = null; klaar(); } };
+    afmaken = einde;
     a.onended = einde;
     a.onerror = () => (mijnBeurt === beurt ? browserZeg(tekst, taal).then(einde) : einde());
     a.play().catch(() => (mijnBeurt === beurt ? browserZeg(tekst, taal).then(einde) : einde()));
@@ -66,18 +72,30 @@ function zeg(tekst, taal, mijnBeurt) {
 
 export function spreek(tekst, taal = "nl-NL") {
   stop();
-  zeg(tekst, taal, beurt);
+  bezig = zeg(tekst, taal, beurt);
+  return bezig;
+}
+
+// Wacht tot wat nu wordt voorgelezen klaar is, en daarna nog `pauzeMs`.
+// Zo gaat een oefening pas door als het kind het woord helemaal heeft gehoord.
+// Nooit langer dan `maxMs`, voor het geval een geluid blijft hangen.
+export function wachtOpStem(pauzeMs = 500, maxMs = 8000) {
+  const veilig = new Promise((k) => setTimeout(k, maxMs));
+  return Promise.race([bezig, veilig]).then(() => new Promise((k) => setTimeout(k, pauzeMs)));
 }
 
 // Lees meerdere stukjes achter elkaar voor, elk in zijn eigen taal.
 // Bijvoorbeeld eerst Nederlands en dan Spaans: [["Hoeveel zie je?", "nl-NL"], ["¿Cuántos ves?", "es-ES"]]
-export async function spreekReeks(stukken) {
+export function spreekReeks(stukken) {
   stop();
   const mijnBeurt = beurt;
-  for (const [tekst, taal] of stukken) {
-    if (mijnBeurt !== beurt) return;
-    await zeg(tekst, taal, mijnBeurt);
-  }
+  bezig = (async () => {
+    for (const [tekst, taal] of stukken) {
+      if (mijnBeurt !== beurt) return;
+      await zeg(tekst, taal, mijnBeurt);
+    }
+  })();
+  return bezig;
 }
 
 // Zeg een woord, wacht even en zeg het nog een keer: "kat … kat".

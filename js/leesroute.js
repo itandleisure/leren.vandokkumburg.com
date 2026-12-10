@@ -6,8 +6,11 @@
 
 import { LECCIONES, deel, woordenVan } from "./lectura.js";
 import { silabasES } from "./hakken.js";
+import { wachtOpStem } from "./spraak.js";
 
 const TAAL = "es-ES";
+// Pas door als het voorlezen klaar is (het kind hoort het woord helemaal), maar minstens na `minMs`.
+const naStem = (f, minMs) => Promise.all([wachtOpStem(), new Promise((k) => setTimeout(k, minMs))]).then(f);
 const AANTAL = { silabas: 6, palabras: 6, frases: 4, inicio: 6 };
 const schud = (lijst) => {
   const a = [...lijst];
@@ -202,7 +205,7 @@ export function maakVragen(l, soort) {
 function vraagReeks(r, vragen, i) {
   if (i >= vragen.length) return volgendDeel(r);
   const v = vragen[i];
-  const verder = () => setTimeout(() => vraagReeks(r, vragen, i + 1), 1100);
+  const verder = () => naStem(() => vraagReeks(r, vragen, i + 1), 1100);
   toonVraag(r, v, `${i + 1}/${vragen.length}`, (zonderHulp) => {
     r.totaal++;
     if (zonderHulp) { r.goed++; c.geefSter(c.kindId); }
@@ -331,7 +334,7 @@ function preguntas(r, lijst, i) {
         r.totaal++;
         if (eersteKeer && !hulp) { r.goed++; c.geefSter(c.kindId); }
         c.spreek(waar ? "¡Sí, es verdad!" : "¡Muy bien, no es verdad!", TAAL);
-        setTimeout(() => preguntas(r, lijst, i + 1), 1400);
+        naStem(() => preguntas(r, lijst, i + 1), 1400);
       } else {
         b.classList.add("fout");
         b.disabled = true;
@@ -406,7 +409,7 @@ function repaso() {
     toonVraag(r, vragen[i], `${i + 1}/${vragen.length}`, (zonderHulp) => {
       r.totaal++;
       if (zonderHulp) { r.goed++; c.geefSter(c.kindId); }
-      setTimeout(() => reeks(i + 1), 1100);
+      naStem(() => reeks(i + 1), 1100);
     });
   };
   reeks(0);

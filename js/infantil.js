@@ -18,6 +18,7 @@
 import { overtrek, ALFABET } from "./overtrekken.js";
 import { silabasES } from "./hakken.js";
 import { lof } from "./lof.js";
+import { wachtOpStem } from "./spraak.js";
 import { stijl as routeStijl } from "./leesroute.js";
 
 const TAAL = "es-ES";
@@ -106,6 +107,11 @@ const zeg = (t) => c.spreek(t, TAAL);
 const reeks = (...t) => c.spreekReeks(t.map((x) => [x, TAAL]));
 const naamLetter = (l) => ALFABET.es.namen[zonderAccent(l)] || l.toLowerCase();
 const later = (f, ms) => { const el = c.app.firstElementChild; setTimeout(() => c.app.contains(el) && f(), ms); };
+// Pas door als het voorlezen klaar is (het kind hoort het woord helemaal), maar minstens na `minMs`.
+const naStem = (f, minMs = 1200) => {
+  const el = c.app.firstElementChild;
+  Promise.all([wachtOpStem(), new Promise((k) => setTimeout(k, minMs))]).then(() => c.app.contains(el) && f());
+};
 
 // ---------- kaart ----------
 function mapa() {
@@ -189,7 +195,7 @@ function keuzes(r, aantal, maak, klaar) {
         punt(r, eerste);
         v.bijGoed?.();
         i++;
-        later(vraag, 1700);
+        naStem(vraag);
       } else {
         b.classList.add("fout");
         b.disabled = true;
@@ -297,7 +303,7 @@ const SPELLEN = {
           punt(r, eerste);
           reeks(lof("es"), g);
           i++;
-          later(vraag, 1600);
+          naStem(vraag);
         } else { b.classList.add("fout"); b.disabled = true; eerste = false; zegG(); }
       }));
       if (i === 0) {
@@ -390,7 +396,7 @@ const SPELLEN = {
         if (geklapt === delen.length) {
           punt(r, eerste);
           knop.disabled = true;
-          voorklappen(() => { i++; later(vraag, 1400); });
+          voorklappen(() => { i++; naStem(vraag); });
         } else {
           eerste = false;
           rij.classList.add("fout");
@@ -453,9 +459,8 @@ const SPELLEN = {
           pos++;
           if (pos === mijn.length) {
             punt(r, fouten === 0);
-            later(() => zeg(`¡Muy bien! ${c.naam}`), 700);
             rondes++;
-            later(ronde, 2400);
+            later(() => { zeg(`¡Muy bien! ${c.naam}`); naStem(ronde); }, 700);
           }
         } else {
           fouten++;
@@ -499,7 +504,7 @@ const SPELLEN = {
           zeg(`¡Muy bien! La ${naamLetter(l)}.`);
           document.getElementById("stand").innerHTML = `🎉 ¡Muy bien! <b>${l}</b>`;
           i++;
-          later(volgende, 2000);
+          naStem(volgende, 1500);
         },
       }));
     };
