@@ -32,7 +32,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 66;
+export const VERSIE = 67;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -1313,6 +1313,8 @@ function speelOvertrekken(kindId, taal, letter) {
       document.getElementById("volgende").onclick = () => (laatste ? lettersKiezen(kindId, taal) : speelOvertrekken(kindId, taal, abc.letters[i + 1]));
       document.getElementById("nog").onclick = () => speelOvertrekken(kindId, taal, letter);
       document.getElementById("kies").onclick = () => lettersKiezen(kindId, taal);
+      // Zorg dat de knoppen in beeld komen (op het tekenvak zelf kun je niet scrollen).
+      document.querySelector(".overtrekknoppen").scrollIntoView({ behavior: "smooth", block: "end" });
     },
   });
 }
