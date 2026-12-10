@@ -32,7 +32,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 67;
+export const VERSIE = 68;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -1902,7 +1902,7 @@ if (window.vdkIk) naInloggen(window.vdkIk);
 else if (!navigator.onLine && opslag.laatsteKind()) { leerstof.laadLaatste(); schermMenu(opslag.laatsteKind()); } // offline: laatste speler
 else schermGeenInlog(); // wordt vervangen zodra de inlog binnen is
 
-// Altijd de nieuwste versie: service worker zonder cache (sw.js). Komt er een nieuwe sw.js,
+// Service worker (sw.js): eerst internet, anders de bewaarde versie, zodat Leren ook offline werkt. Komt er een nieuwe sw.js,
 // dan herlaadt de pagina één keer; bij terugkomen in de app wordt opnieuw gekeken.
 if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location.protocol === "https:") {
   const had = !!navigator.serviceWorker.controller;
@@ -1934,6 +1934,11 @@ function koppelUpdates() {
 async function zoekUpdates(knop) {
   if (knop) { knop.disabled = true; knop.textContent = "Even kijken…"; }
   const nieuwste = await laatsteVersie();
+  // Zonder internet niets doen: herladen zou dan alleen maar mislukken
+  if (!nieuwste && navigator.onLine === false) {
+    if (knop) { knop.textContent = "Geen internet: probeer het straks nog eens"; setTimeout(() => { knop.disabled = false; knop.textContent = "Zoek naar updates"; }, 3000); }
+    return;
+  }
   if (knop && nieuwste && nieuwste <= VERSIE) { knop.textContent = "Je hebt de nieuwste versie ✓"; setTimeout(() => { knop.disabled = false; knop.textContent = "Zoek naar updates"; }, 2500); return; }
   if (knop) knop.textContent = nieuwste ? `Versie ${nieuwste} ophalen…` : "Opnieuw laden…";
   herlaadNieuw(nieuwste);
@@ -1944,7 +1949,8 @@ async function herlaadNieuw(n) {
   try {
     const regs = (await navigator.serviceWorker?.getRegistrations()) || [];
     await Promise.all(regs.map((r) => r.update().catch(() => {})));
-    if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+    // De caches blijven staan: de service worker haalt toch eerst van internet, en zonder cache werkt Leren
+    // (en Games en de familiepagina) niet meer offline.
   } catch {}
   const u = new URL(location.href);
   u.searchParams.set("v", String(n || Date.now()));
