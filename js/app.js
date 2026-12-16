@@ -16,6 +16,7 @@ import { REKEN_NIVEAUS, maakSom, maakTelvraag, startNiveau, tafelOpties } from "
 import { openRekenmachine, REKENMACHINE_ICOON } from "./rekenmachine.js";
 import { maakTelraam } from "./telraam.js";
 import { openCijferen } from "./cijferen.js";
+import { openKlok, KLOK_ICOON } from "./klok.js";
 import { lof } from "./lof.js";
 import { tekenIcoon, tegelKleur, knopIcoon } from "./iconen.js";
 
@@ -32,7 +33,7 @@ const schud = (lijst) => {
 };
 const willekeurig = (lijst) => lijst[Math.floor(Math.random() * lijst.length)];
 // Versienummer: ophogen bij elke wijziging die live gaat (staat onderaan het beginscherm).
-export const VERSIE = 68;
+export const VERSIE = 69;
 
 // Sterren in het huidige stickerboek, bijv. "23/160" (10 per sticker, 16 stickers per boek).
 // Hoeveel sterren per sticker en stickers per boek kiest een ouder per kind (Leerstof per kind).
@@ -300,6 +301,16 @@ const VAKKEN = [
           app, toon, piep, tweetalig, terug: () => terugNaarVak(kindId),
           geefSter: () => geefSter(kindId), sterren: () => sterTeller(opslag.voortgang(kindId)),
           zetOpruimen: (fn) => (opruimen = fn),
+        }),
+      },
+      {
+        id: "klok",
+        titel: "Klokkijken",
+        icoon: KLOK_ICOON,
+        sub: () => "Hoe laat is het? · ¿Qué hora es?",
+        start: (kindId) => openKlok({
+          kindId, app, toon, esc, spreek, spreekReeks, wachtOpStem, piep, opslag, tweetalig,
+          geefSter: () => geefSter(kindId), sterren: () => sterTeller(opslag.voortgang(kindId)), terug: () => terugNaarVak(kindId),
         }),
       },
       {

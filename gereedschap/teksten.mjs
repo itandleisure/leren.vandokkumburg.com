@@ -7,6 +7,7 @@ import { hakNL, silabasES } from "../js/hakken.js";
 import { ALFABET } from "../js/overtrekken.js";
 import { maakSom, maakTelvraag } from "../js/rekenen.js";
 import { LOF } from "../js/lof.js";
+import { klokTeksten } from "../js/klok.js";
 
 // Aprende a leer (js/lectura.js) doet mee zodra dat spel op de site staat.
 const infantil = await import("../js/infantil.js").catch(() => null);
@@ -110,6 +111,9 @@ export function alleTeksten({ metSommen = true } = {}) {
     voeg("es", `¿${q.ding.m ? "Cuántos" : "Cuántas"} ${q.ding.es} ves?`, "rekenen");
     voeg("es", q.uitleg.es, "rekenen");
   }
+
+  // Klokkijken: tijden op 5 minuten, "Het is …" en de vragen (Nederlands en Spaans)
+  for (const t of klokTeksten()) voeg(t.taal, t.tekst, "klok");
 
   // 5. Zinnen en raadsels
   for (const n of NIVEAUS) for (const i of n.items) if (n.zin) voeg("nl", i.nl, "zinnen");

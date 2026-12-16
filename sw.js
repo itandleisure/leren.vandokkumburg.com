@@ -1,12 +1,12 @@
 // Offline-cache voor Leren: eerst internet (dan altijd de nieuwste versie), anders de bewaarde versie,
 // zodat Leren ook in vliegtuigmodus werkt. Verhoog VERSIE na een update.
-const VERSIE = 'leren-v9';
+const VERSIE = 'leren-v10';
 // Opgenomen stemmen (geluid/…mp3) in een eigen cache die bij een update blijft staan:
 // de bestandsnamen veranderen als de opname verandert, dus een bewaard bestand is nooit verouderd.
 const GELUID = 'leren-geluid';
 const BESTANDEN = ['./', 'index.html', 'css/stijl.css', 'geluid/lijst.json',
   'js/app.js', 'js/catalogus.js', 'js/cijferen.js', 'js/es-woorden.js', 'js/hakken.js', 'js/iconen.js', 'js/infantil.js',
-  'js/instellingen.js', 'js/klanken.js', 'js/lectura.js', 'js/leerstof-beheer.js', 'js/leesroute.js', 'js/lof.js',
+  'js/instellingen.js', 'js/klok.js', 'js/klanken.js', 'js/lectura.js', 'js/leerstof-beheer.js', 'js/leesroute.js', 'js/lof.js',
   'js/opslag.js', 'js/overtrekken.js', 'js/rekenen.js', 'js/rekenmachine.js', 'js/spraak.js', 'js/sync.js',
   'js/telraam.js', 'js/woorden.js'];
 // Gedeeld met de familiepagina (inlog, speeltijd): ook klaarzetten, maar een fout hier blokkeert niets
